@@ -1,21 +1,25 @@
-import { RateLimiterMemory } from 'rate-limiter-flexible';
+import { Ratelimit } from '@upstash/ratelimit';
+import { Redis } from '@upstash/redis';
 import { NextRequest, NextResponse } from 'next/server';
 
-const strict   = new RateLimiterMemory({ points: 5,  duration: 60 });
-const standard = new RateLimiterMemory({ points: 30, duration: 60 });
-const ai       = new RateLimiterMemory({ points: 10, duration: 60 });
+const redis = new Redis({
+  url: process.env.UPSTASH_REDIS_REST_URL!,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+});
+
+const strict   = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(5,  '60 s'), prefix: 'rl:strict' });
+const standard = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(30, '60 s'), prefix: 'rl:standard' });
+const ai       = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(10, '60 s'), prefix: 'rl:ai' });
 
 function getIp(req: NextRequest): string {
-  return req.headers.get('x-forwarded-for') ?? '127.0.0.1';
+  // On Vercel the first entry in x-forwarded-for is the real client IP
+  const xff = req.headers.get('x-forwarded-for');
+  return xff ? xff.split(',')[0].trim() : '127.0.0.1';
 }
 
-async function limit(limiter: RateLimiterMemory, req: NextRequest): Promise<NextResponse | null> {
-  try {
-    await limiter.consume(getIp(req));
-    return null;
-  } catch {
-    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
-  }
+async function limit(limiter: Ratelimit, req: NextRequest): Promise<NextResponse | null> {
+  const { success } = await limiter.limit(getIp(req));
+  return success ? null : NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 }
 
 export const rateLimitStrict   = (req: NextRequest) => limit(strict,   req);
