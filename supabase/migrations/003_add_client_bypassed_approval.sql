@@ -1,0 +1,1 @@
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS client_bypassed_approval BOOLEAN DEFAULT FALSE;

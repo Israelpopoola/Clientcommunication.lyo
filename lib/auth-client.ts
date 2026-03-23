@@ -1,0 +1,59 @@
+const USER_KEY = 'cc_user';
+
+// Token is stored as httpOnly cookie — never accessible from JS
+export function storeToken(_token: string) { /* no-op — server sets the httpOnly cookie */ }
+export function getStoredToken(): string | null { return null; }
+
+export function clearToken() {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem(USER_KEY);
+  }
+}
+export function storeUser(user: any) {
+  if (typeof window !== 'undefined') localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+export function getStoredUser(): any | null {
+  if (typeof window === 'undefined') return null;
+  const u = localStorage.getItem(USER_KEY);
+  return u ? JSON.parse(u) : null;
+}
+
+/** Sign in — authenticates via server which sets httpOnly cookie. */
+export async function signIn(email: string, password: string): Promise<void> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.error || 'Sign in failed');
+}
+
+/** Sign out — clears server cookie and local user cache. */
+export async function signOut(): Promise<void> {
+  await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  clearToken();
+}
+
+/** Authenticated API fetch. Cookie is sent automatically. */
+export async function apiFetch(path: string, options: RequestInit = {}) {
+  const res = await fetch(path, {
+    ...options,
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    },
+  });
+  if (res.status === 401) {
+    clearToken();
+    if (typeof window !== 'undefined') {
+      window.location.href = window.location.pathname.startsWith('/portal') ? '/portal' : '/login';
+    }
+    throw new Error('Unauthorized');
+  }
+  const data = await res.json();
+  if (!data.success && data.error) throw new Error(data.error);
+  return data;
+}
