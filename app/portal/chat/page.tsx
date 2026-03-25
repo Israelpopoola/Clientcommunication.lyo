@@ -57,10 +57,11 @@ function HeldMessageBubble({ msg, windowSecs, onBypass }: {
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
         <SenderIcon type="ai" />
         <div style={{
-          maxWidth: '72%',
+          maxWidth: 420,
           background: 'var(--bg-white)',
-          borderLeft: '2px solid #d1d1ce',
-          padding: '12px 16px',
+          border: '1px solid var(--border)',
+          borderRadius: '4px 18px 18px 18px',
+          padding: '12px 15px',
           fontSize: 13,
           color: 'var(--text-3)',
           fontStyle: 'italic',
@@ -78,7 +79,7 @@ function HeldMessageBubble({ msg, windowSecs, onBypass }: {
         <button
           onClick={() => onBypass(msg.id)}
           style={{
-            marginTop: 6, marginLeft: 32, fontSize: 11,
+            marginTop: 6, marginLeft: 42, fontSize: 11,
             color: 'var(--text-3)', background: 'none', border: 'none',
             cursor: 'pointer', textDecoration: 'underline', padding: 0,
             letterSpacing: '0.04em',
@@ -139,17 +140,19 @@ function withDateSeparators(messages: Message[]) {
 function SenderIcon({ type }: { type: string }) {
   if (type === 'ai') return (
     <div style={{
-      width: 22, height: 22, background: 'var(--text)',
+      width: 32, height: 32, borderRadius: '50%',
+      background: 'var(--text)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: 11, fontWeight: 400, color: 'var(--bg)', flexShrink: 0,
+      fontSize: 13, color: 'var(--bg)', flexShrink: 0,
       fontFamily: "'Newsreader', serif", fontStyle: 'italic',
     }}>L</div>
   );
   if (type === 'firm_user') return (
     <div style={{
-      width: 22, height: 22, background: 'var(--border)',
+      width: 32, height: 32, borderRadius: '50%',
+      background: 'var(--border)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: 10, fontWeight: 600, color: 'var(--text-2)', flexShrink: 0,
+      fontSize: 12, fontWeight: 600, color: 'var(--text-2)', flexShrink: 0,
     }}>A</div>
   );
   return null;
@@ -158,46 +161,72 @@ function SenderIcon({ type }: { type: string }) {
 function MessageCluster({ cluster }: { cluster: { sender: string; msgs: Message[] } }) {
   const isClient = cluster.sender === 'client';
   const last = cluster.msgs[cluster.msgs.length - 1];
+  const total = cluster.msgs.length;
 
   return (
     <div style={{
       display: 'flex',
       flexDirection: 'column',
       alignItems: isClient ? 'flex-end' : 'flex-start',
-      marginBottom: 4,
+      marginBottom: 16,
     }}>
-      {cluster.msgs.map((msg, i) => {
-        const isFirst = i === 0;
-        const isLast = i === cluster.msgs.length - 1;
-
-        return (
-          <div key={msg.id} style={{
-            maxWidth: '72%',
-            background: isClient ? 'var(--border)' : 'var(--bg-white)',
-            borderLeft: isClient ? 'none' : '2px solid #d1d1ce',
-            padding: '10px 16px',
-            marginBottom: 2,
-            fontSize: 14,
-            lineHeight: 1.7,
-            color: 'var(--text)',
-            fontFamily: "'Inter', sans-serif",
-          }}>
-            {msg.content.split('\n').filter(l => l.trim()).map((para, j) => (
-              <p key={j} style={{ marginBottom: j < msg.content.split('\n').filter(l => l.trim()).length - 1 ? 8 : 0 }}>
-                {para}
-              </p>
-            ))}
-            {msg.channel === 'whatsapp' && (
-              <span style={{ fontSize: 10, color: 'var(--text-3)', marginLeft: 4 }}>· via WhatsApp</span>
-            )}
-          </div>
-        );
-      })}
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, flexDirection: isClient ? 'row-reverse' : 'row' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
         {!isClient && <SenderIcon type={cluster.sender} />}
+
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 3,
+          alignItems: isClient ? 'flex-end' : 'flex-start',
+        }}>
+          {cluster.msgs.map((msg, i) => {
+            const isFirst = i === 0;
+            const isLast = i === total - 1;
+
+            // Bubble corner shaping: small corner near the "tail" side
+            let br: string;
+            if (isClient) {
+              if (total === 1)      br = '18px 18px 4px 18px';
+              else if (isFirst)    br = '18px 18px 18px 18px';
+              else if (isLast)     br = '18px 4px 4px 18px';
+              else                 br = '18px 4px 4px 18px';
+            } else {
+              if (total === 1)      br = '4px 18px 18px 18px';
+              else if (isFirst)    br = '18px 18px 18px 18px';
+              else if (isLast)     br = '4px 18px 18px 18px';
+              else                 br = '4px 18px 18px 18px';
+            }
+
+            return (
+              <div key={msg.id} style={{
+                maxWidth: 420,
+                background: isClient ? '#e8e8e3' : 'var(--bg-white)',
+                border: isClient ? 'none' : '1px solid var(--border)',
+                borderRadius: br,
+                padding: '10px 15px',
+                fontSize: 14,
+                lineHeight: 1.65,
+                color: 'var(--text)',
+                fontFamily: "'Inter', sans-serif",
+              }}>
+                {msg.content.split('\n').filter(l => l.trim()).map((para, j, arr) => (
+                  <p key={j} style={{ margin: j < arr.length - 1 ? '0 0 8px' : 0 }}>
+                    {para}
+                  </p>
+                ))}
+                {msg.channel === 'whatsapp' && (
+                  <span style={{ fontSize: 10, color: 'var(--text-3)', marginLeft: 4 }}>· via WhatsApp</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Timestamp */}
+      <div style={{ marginTop: 5, marginLeft: isClient ? 0 : 42, marginRight: isClient ? 0 : 0 }}>
         <span style={{
-          fontSize: 10,
+          fontSize: 11,
           color: 'var(--text-4)',
           fontFamily: "'Newsreader', serif",
           fontStyle: 'italic',
@@ -641,17 +670,18 @@ export default function PortalChatPage() {
 
               {/* Typing indicator */}
               {waitingForLeo && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, marginBottom: 20 }}>
                   <SenderIcon type="ai" />
                   <div style={{
                     background: 'var(--bg-white)',
-                    borderLeft: '2px solid #d1d1ce',
-                    padding: '10px 16px',
+                    border: '1px solid var(--border)',
+                    borderRadius: '4px 18px 18px 18px',
+                    padding: '10px 15px',
                     fontSize: 13,
                     color: 'var(--text-3)',
                     fontStyle: 'italic',
                     fontFamily: "'Newsreader', serif",
-                    minWidth: 200,
+                    minWidth: 180,
                   }}>
                     {STATUS_MESSAGES[statusIdx]}
                   </div>

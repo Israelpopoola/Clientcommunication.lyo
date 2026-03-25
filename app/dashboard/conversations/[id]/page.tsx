@@ -351,16 +351,62 @@ export default function ConversationDetailPage() {
               );
             }
 
+            // Avatar circle for the sender
+            const avatarLetter = isClient
+              ? (conversation.client?.full_name || conversation.client?.email || 'C')[0].toUpperCase()
+              : isAI ? 'L' : 'A';
+            const avatarBg = isClient ? 'var(--border)' : isAI ? 'var(--text)' : '#c9a96e';
+            const avatarColor = isAI ? 'var(--bg-white)' : 'var(--text)';
+            const avatarFont = isAI ? "'Newsreader', serif" : undefined;
+
+            // Border radius: tail on bottom-left for left-aligned, bottom-right for right-aligned
+            const bubbleBr = isClient ? '4px 18px 18px 18px' : '18px 4px 18px 18px';
+
             return (
-              <div key={m.id} style={{ display:'flex', flexDirection:'column', alignItems: isClient ? 'flex-start' : 'flex-end', gap:6, opacity: isPending ? 0.8 : 1 }}>
-                <div style={{ display:'flex', alignItems:'center', gap:8, flexDirection: isClient ? 'row' : 'row-reverse', flexWrap:'wrap' }}>
-                  <span style={{ fontSize:10, color:'var(--text-muted)', letterSpacing:'0.06em', textTransform:'uppercase' }}>
-                    {isClient ? 'Client' : isAI ? 'AI' : 'Firm'}
-                  </span>
+              <div key={m.id} style={{ display:'flex', flexDirection:'column', alignItems: isClient ? 'flex-start' : 'flex-end', gap:5, opacity: isPending ? 0.85 : 1 }}>
+                {/* Row: avatar + bubble */}
+                <div style={{ display:'flex', alignItems:'flex-end', gap:10, flexDirection: isClient ? 'row' : 'row-reverse' }}>
+                  {/* Circular avatar */}
+                  <div style={{
+                    width: 32, height: 32, borderRadius: '50%',
+                    background: avatarBg, color: avatarColor,
+                    display:'flex', alignItems:'center', justifyContent:'center',
+                    fontSize: isAI ? 13 : 12, fontWeight: isAI ? 400 : 600,
+                    fontFamily: avatarFont, fontStyle: isAI ? 'italic' : undefined,
+                    flexShrink: 0,
+                  }}>
+                    {avatarLetter}
+                  </div>
+
+                  {/* Bubble */}
+                  <div style={{
+                    maxWidth: 420,
+                    background: isClient ? '#f0efeb' : isPending ? 'rgba(217,119,6,0.04)' : 'var(--bg-white)',
+                    border: `1px solid ${isPending ? 'rgba(217,119,6,0.3)' : 'var(--border)'}`,
+                    borderRadius: bubbleBr,
+                    padding:'11px 15px',
+                    ...(isLowConf ? { borderLeft: '3px solid rgba(220,38,38,0.45)' } : {}),
+                  }}>
+                    {editingId === m.id ? (
+                      <textarea value={editContent} onChange={e => setEditContent(e.target.value)}
+                        style={{ minHeight:80, background:'transparent', border:'none', padding:0, resize:'vertical', fontSize:13, width:'100%' }}
+                      />
+                    ) : (
+                      m.content.split('\n').filter((l: string) => l.trim()).map((para: string, pi: number, arr: string[]) => (
+                        <p key={pi} style={{ fontSize:13, color:'var(--text)', lineHeight:1.75, margin: pi < arr.length - 1 ? '0 0 8px' : 0 }}>
+                          {para}
+                        </p>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Meta row: time + badges */}
+                <div style={{ display:'flex', alignItems:'center', gap:6, paddingLeft: isClient ? 42 : 0, paddingRight: isClient ? 0 : 42, flexWrap:'wrap', flexDirection: isClient ? 'row' : 'row-reverse' }}>
                   <span style={{ fontSize:10, color:'var(--text-muted)' }}>{new Date(m.created_at).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</span>
                   {isAI && m.confidence_score !== null && (
-                    <span style={{ fontSize:10, fontFamily:'var(--font-sans)', color:'var(--gold)', letterSpacing:'0.04em' }}>
-                      {Math.round(m.confidence_score * 100)}% confidence
+                    <span style={{ fontSize:10, color:'var(--gold)', letterSpacing:'0.04em' }}>
+                      {Math.round(m.confidence_score * 100)}%
                     </span>
                   )}
                   {isPending && <span className="badge badge-amber">Pending Approval</span>}
@@ -370,51 +416,26 @@ export default function ConversationDetailPage() {
                       fontSize: 9, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase',
                       color: '#dc2626', background: 'rgba(220,38,38,0.08)',
                       border: '1px solid rgba(220,38,38,0.2)', borderRadius: 4, padding: '2px 6px',
-                    }}>
-                      Low confidence
-                    </span>
+                    }}>Low confidence</span>
                   )}
                   {wasBypassed && (
                     <span style={{
                       fontSize: 9, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase',
                       color: '#d97706', background: 'rgba(217,119,6,0.08)',
                       border: '1px solid rgba(217,119,6,0.2)', borderRadius: 4, padding: '2px 6px',
-                    }}>
-                      Client chose to see this
-                    </span>
-                  )}
-                </div>
-
-                <div style={{
-                  maxWidth:'68%',
-                  background: isClient ? 'var(--bg)' : isPending ? 'rgba(217,119,6,0.04)' : 'var(--bg-white)',
-                  border: `1px solid ${isClient ? 'var(--border)' : isPending ? 'rgba(217,119,6,0.25)' : 'var(--border)'}`,
-                  borderRadius: 8,
-                  padding:'12px 16px',
-                  ...(isLowConf ? { borderLeft: '3px solid rgba(220,38,38,0.5)' } : {}),
-                }}>
-                  {editingId === m.id ? (
-                    <textarea value={editContent} onChange={e => setEditContent(e.target.value)}
-                      style={{ minHeight:80, background:'transparent', border:'none', padding:0, resize:'vertical', fontSize:13, width:'100%' }}
-                    />
-                  ) : (
-                    m.content.split('\n').filter((l: string) => l.trim()).map((para: string, pi: number) => (
-                      <p key={pi} style={{ fontSize:13, color:'var(--text)', lineHeight:1.75, marginBottom: pi < m.content.split('\n').filter((l: string) => l.trim()).length - 1 ? 8 : 0 }}>
-                        {para}
-                      </p>
-                    ))
+                    }}>Client chose to see this</span>
                   )}
                 </div>
 
                 {isAI && m.flag_reason && (
-                  <div style={{ maxWidth:'68%', background:'rgba(220,38,38,0.06)', border:'1px solid rgba(220,38,38,0.15)', borderRadius:6, padding:'7px 12px', fontSize:12, color:'var(--red)' }}>
+                  <div style={{ maxWidth:420, marginLeft: isClient ? 42 : 0, marginRight: isClient ? 0 : 42, background:'rgba(220,38,38,0.06)', border:'1px solid rgba(220,38,38,0.15)', borderRadius:10, padding:'7px 12px', fontSize:12, color:'var(--red)' }}>
                     ⚑ {m.flag_reason}
                   </div>
                 )}
 
                 {/* Approval actions */}
                 {isPending && isAI && (
-                  <div style={{ display:'flex', gap:8, maxWidth:'68%' }}>
+                  <div style={{ display:'flex', gap:8, paddingRight: 42 }}>
                     {editingId === m.id ? (
                       <>
                         <button className="btn-primary" style={{ padding:'7px 16px', fontSize:10 }}
