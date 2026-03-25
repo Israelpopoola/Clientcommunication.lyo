@@ -5,6 +5,7 @@ import {
   MessageSquare, Cpu, Rocket, Users, ScrollText,
   Mic, PenLine, Calendar, LayoutGrid, Send
 } from 'lucide-react';
+import SignupForm from '@/components/SignupForm';
 
 const tailwindConfig = `
   tailwind.config = {
@@ -137,7 +138,7 @@ export default function HomePage() {
                   Leo handles client questions on WhatsApp and web automatically, providing document-aware responses that maintain firm compliance.
                 </p>
                 <div className="mt-12">
-                  <a href="/signup" className="inline-block bg-[#111111] text-white px-12 py-5 font-body text-xs uppercase tracking-[0.18em] hover:bg-[#2a2a2a] transition-colors">
+                  <a href="#signup" className="inline-block bg-[#111111] text-white px-12 py-5 font-body text-xs uppercase tracking-[0.18em] hover:bg-[#2a2a2a] transition-colors">
                     Get Started Free
                   </a>
                 </div>
@@ -417,7 +418,7 @@ export default function HomePage() {
                     <li>WhatsApp Integration</li>
                     <li>Basic Document Sync</li>
                   </ul>
-                  <button className="w-full border border-[#111111] py-4 font-body text-[0.6875rem] uppercase tracking-widest text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">Select</button>
+                  <a href="#signup" className="block w-full border border-[#111111] py-4 font-body text-[0.6875rem] uppercase tracking-widest text-[#111111] hover:bg-[#111111] hover:text-white transition-colors text-center">Select</a>
                 </div>
 
                 {/* Tier 2 */}
@@ -431,7 +432,7 @@ export default function HomePage() {
                     <li>Full AI Customization</li>
                     <li>Advanced Approval Flows</li>
                   </ul>
-                  <button className="w-full bg-[#111111] text-white py-4 font-body text-[0.6875rem] uppercase tracking-widest hover:bg-[#2a2a2a] transition-colors">Select</button>
+                  <a href="#signup" className="block w-full bg-[#111111] text-white py-4 font-body text-[0.6875rem] uppercase tracking-widest hover:bg-[#2a2a2a] transition-colors text-center">Select</a>
                 </div>
 
                 {/* Tier 3 */}
@@ -444,12 +445,47 @@ export default function HomePage() {
                     <li>Custom API Access</li>
                     <li>Dedicated Support</li>
                   </ul>
-                  <button className="w-full border border-[#111111] py-4 font-body text-[0.6875rem] uppercase tracking-widest text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">Select</button>
+                  <a href="#signup" className="block w-full border border-[#111111] py-4 font-body text-[0.6875rem] uppercase tracking-widest text-[#111111] hover:bg-[#111111] hover:text-white transition-colors text-center">Select</a>
                 </div>
               </div>
             </div>
           </section>
         </main>
+
+        {/* Signup Section */}
+        <section id="signup" className="bg-[#FAF8F5] border-t border-[#E2E2DD] py-[120px] px-6 md:px-16">
+          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 xl:gap-24 items-start">
+
+            {/* Left: copy */}
+            <div className="lg:pt-2">
+              <span className="font-label text-[0.6875rem] uppercase tracking-[0.15em] text-[#797b77]">Get started</span>
+              <h2 className="font-headline italic text-4xl md:text-5xl mt-5 text-[#111111] leading-tight">
+                Your firm live in minutes.
+              </h2>
+              <p className="mt-8 font-body text-lg text-[#5d605b] font-light leading-relaxed max-w-md">
+                Create your account, configure Leo, and start answering client questions automatically — no engineering required.
+              </p>
+              <ul className="mt-10 space-y-4 font-body text-sm text-[#5d605b]">
+                {[
+                  'Free to start — no credit card needed',
+                  'Leo ready to answer questions on day one',
+                  'Full approval controls before anything reaches clients',
+                ].map(item => (
+                  <li key={item} className="flex items-start gap-3">
+                    <span className="mt-0.5 text-[#111111]">—</span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Right: embedded form */}
+            <div className="bg-white border border-[#E2E2DD] p-10 md:p-14">
+              <SignupForm />
+            </div>
+
+          </div>
+        </section>
 
         {/* Footer */}
         <footer className="bg-[#F0EDE8] border-t border-[#E2E2DD] flex justify-between items-center w-full px-16 py-10 font-body text-[0.6875rem] uppercase tracking-[0.05em] text-[#797b77]">
