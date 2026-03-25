@@ -137,9 +137,9 @@ export default function HomePage() {
                   Leo handles client questions on WhatsApp and web automatically, providing document-aware responses that maintain firm compliance.
                 </p>
                 <div className="mt-12">
-                  <button className="bg-[#111111] text-white px-12 py-5 font-body text-xs uppercase tracking-[0.18em] hover:bg-[#2a2a2a] transition-colors">
-                    Request Early Access
-                  </button>
+                  <a href="/signup" className="inline-block bg-[#111111] text-white px-12 py-5 font-body text-xs uppercase tracking-[0.18em] hover:bg-[#2a2a2a] transition-colors">
+                    Get Started Free
+                  </a>
                 </div>
               </div>
 

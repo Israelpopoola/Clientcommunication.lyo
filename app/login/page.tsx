@@ -157,6 +157,12 @@ export default function LoginPage() {
           </button>
         </form>
 
+        <p style={{ marginTop: 24, fontSize: 12, color: 'var(--text-2)', textAlign: 'center' as const }}>
+          New firm?{' '}
+          <a href="/signup" style={{ color: 'var(--text)', textDecoration: 'underline' }}>
+            Create an account
+          </a>
+        </p>
         <p style={S.footer}>Secure access · All data encrypted</p>
       </div>
     </div>
