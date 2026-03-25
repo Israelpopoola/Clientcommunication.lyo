@@ -8,10 +8,13 @@ const supabaseAdmin = createClient(
 );
 
 async function getAuthUserId(req: NextRequest): Promise<string | null> {
-  const auth = req.headers.get('authorization') || '';
-  const token = auth.replace('Bearer ', '');
+  // Prefer httpOnly cookie (set by /api/auth/login); fall back to Bearer header
+  const cookieToken = req.cookies.get('cc_token')?.value;
+  const authHeader = req.headers.get('authorization') || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+  const token = cookieToken || bearerToken;
   if (!token) return null;
-  // Use Supabase to verify the token — no jsonwebtoken needed
+
   const supabaseClient = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
