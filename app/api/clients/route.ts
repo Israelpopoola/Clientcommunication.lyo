@@ -77,8 +77,8 @@ export async function POST(req: NextRequest) {
   }
 
   // Check: email exists in auth under a different firm
-  const { data: { users } } = await supabaseAdmin.auth.admin.listUsers();
-  const existingAuthUser = users.find(u => u.email === normalizedEmail);
+  const { data: listData } = await supabaseAdmin.auth.admin.listUsers();
+  const existingAuthUser = listData.users.find(u => u.email === normalizedEmail);
   if (existingAuthUser) {
     const { data: otherProfile } = await supabaseAdmin
       .from('profiles')
