@@ -17,5 +17,5 @@ export const supabaseAdmin = {
   from: (table: string) => getAdminClient().from(table),
   rpc: (fn: string, args?: any) => getAdminClient().rpc(fn, args),
   storage: { get from() { return getAdminClient().storage.from.bind(getAdminClient().storage); } },
-  auth: { get getUser() { return getAdminClient().auth.getUser.bind(getAdminClient().auth); } },
+  get auth() { return getAdminClient().auth; },
 } as unknown as SupabaseClient;
