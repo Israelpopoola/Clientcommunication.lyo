@@ -97,6 +97,7 @@ export async function POST(req: NextRequest) {
     email_confirm: true,
   });
   if (createError || !newUser.user) {
+    console.error('[POST /api/clients] createUser failed:', createError?.message, createError);
     return NextResponse.json(
       { success: false, error: createError?.message || 'Failed to create user' },
       { status: 500 }
@@ -117,6 +118,7 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (profileError || !profile) {
+    console.error('[POST /api/clients] profile insert failed:', profileError?.message, profileError);
     // Clean up orphaned auth user
     await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
     return NextResponse.json(
