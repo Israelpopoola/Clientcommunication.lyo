@@ -5,17 +5,28 @@ const PORTAL_URL = 'https://lyoclientcomm.vercel.app/portal';
 export async function sendPortalInvite({
   email,
   name,
+  inviteLink,
 }: {
   email: string;
   name: string;
+  inviteLink?: string;
 }) {
   const resend = new Resend(process.env.RESEND_API_KEY);
   const firstName = name?.split(' ')[0] || 'there';
 
+  const ctaHref = inviteLink || PORTAL_URL;
+  const ctaText = inviteLink ? 'Set your password &amp; open portal &rarr;' : 'Open client portal &rarr;';
+  const bodyText = inviteLink
+    ? `Your advisory firm has set up a client portal account for you. Click below to set your password and access your portal — the link expires in 24 hours.`
+    : `Your WhatsApp has been linked to your client account. You can also access your portal on the web to view your conversation history and message your advisory team.`;
+  const footerText = inviteLink
+    ? `This link can only be used once. After setting your password, sign in at any time using your email address.`
+    : `Your password was set when your account was created. If you've forgotten it, use the login page to reset it.`;
+
   await resend.emails.send({
-    from: 'Sterling Tax Advisory <onboarding@resend.dev>',
+    from: 'Lyō CC <onboarding@resend.dev>',
     to: email,
-    subject: 'Your Sterling Tax Advisory client portal is ready',
+    subject: 'Your client portal is ready',
     html: `
 <!DOCTYPE html>
 <html>
@@ -37,13 +48,13 @@ export async function sendPortalInvite({
                 Hi ${firstName}, your portal is ready
               </p>
               <p style="margin:0 0 24px;font-size:15px;color:#555;line-height:1.6;">
-                Your WhatsApp has been linked to your client account. You can also access your portal on the web to view your conversation history and message your advisory team.
+                ${bodyText}
               </p>
               <table cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
                 <tr>
                   <td style="background:#111;border-radius:6px;padding:12px 24px;">
-                    <a href="${PORTAL_URL}" style="color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">
-                      Open client portal →
+                    <a href="${ctaHref}" style="color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">
+                      ${ctaText}
                     </a>
                   </td>
                 </tr>
@@ -58,7 +69,7 @@ export async function sendPortalInvite({
                 </tr>
               </table>
               <p style="margin:0;font-size:13px;color:#999;line-height:1.6;">
-                Your password was set when your account was created. If you've forgotten it, use the login page to reset it.
+                ${footerText}
               </p>
             </td>
           </tr>
