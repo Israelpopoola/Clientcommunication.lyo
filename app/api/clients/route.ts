@@ -76,21 +76,19 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Check: email exists in auth under a different firm
-  const { data: listData } = await supabaseAdmin.auth.admin.listUsers();
-  const existingAuthUser = listData.users.find(u => u.email === normalizedEmail);
-  if (existingAuthUser) {
-    const { data: otherProfile } = await supabaseAdmin
-      .from('profiles')
-      .select('firm_id')
-      .eq('id', existingAuthUser.id)
-      .maybeSingle();
-    if (otherProfile && otherProfile.firm_id !== ctx.firmId) {
-      return NextResponse.json(
-        { success: false, error: 'This email is already registered with another firm' },
-        { status: 409 }
-      );
-    }
+  // Check: email exists in profiles under a different firm
+  const { data: otherFirmProfile } = await supabaseAdmin
+    .from('profiles')
+    .select('firm_id')
+    .eq('email', normalizedEmail)
+    .neq('firm_id', ctx.firmId)
+    .maybeSingle();
+
+  if (otherFirmProfile) {
+    return NextResponse.json(
+      { success: false, error: 'This email is already registered with another firm' },
+      { status: 409 }
+    );
   }
 
   // Create auth user (confirmed, no password)
