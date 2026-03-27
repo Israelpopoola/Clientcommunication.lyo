@@ -1,25 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireFirmUser } from '@/lib/utils/auth';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { sendPortalInvite } from '@/lib/email/send-portal-invite';
 
+// ── GET /api/clients ──────────────────────────────────────────────────────────
 export async function GET(req: NextRequest) {
   const result = await requireFirmUser(req);
   if ('response' in result) return result.response;
   const { ctx } = result;
 
-  // Get all clients for this firm with their conversation count
   const { data, error } = await supabaseAdmin
     .from('profiles')
-    .select(`
-      id, full_name, email, phone_number, phone_verified, created_at, updated_at
-    `)
+    .select('id, full_name, email, phone_number, phone_verified, created_at, updated_at')
     .eq('firm_id', ctx.firmId)
     .eq('role', 'client')
     .order('updated_at', { ascending: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  // Get conversation counts per client
   const clientIds = (data || []).map(c => c.id);
   let convCounts: Record<string, number> = {};
   if (clientIds.length > 0) {
@@ -38,4 +36,113 @@ export async function GET(req: NextRequest) {
   }));
 
   return NextResponse.json({ data: enriched });
+}
+
+// ── POST /api/clients ─────────────────────────────────────────────────────────
+export async function POST(req: NextRequest) {
+  const result = await requireFirmUser(req);
+  if ('response' in result) return result.response;
+  const { ctx } = result;
+
+  let body: { firstName?: string; lastName?: string; email?: string };
+  try { body = await req.json(); }
+  catch { return NextResponse.json({ success: false, error: 'Invalid JSON' }, { status: 400 }); }
+
+  const { firstName, lastName, email } = body;
+
+  if (!firstName?.trim() || !lastName?.trim() || !email?.trim()) {
+    return NextResponse.json({ success: false, error: 'First name, last name, and email are required' }, { status: 400 });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    return NextResponse.json({ success: false, error: 'Invalid email address' }, { status: 400 });
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const fullName = `${firstName.trim()} ${lastName.trim()}`;
+
+  // Check: already a client in this firm
+  const { data: existingProfile } = await supabaseAdmin
+    .from('profiles')
+    .select('id')
+    .eq('email', normalizedEmail)
+    .eq('firm_id', ctx.firmId)
+    .eq('role', 'client')
+    .maybeSingle();
+
+  if (existingProfile) {
+    return NextResponse.json(
+      { success: false, error: 'A client with this email already exists in your firm' },
+      { status: 409 }
+    );
+  }
+
+  // Check: email exists in auth under a different firm
+  const { data: { users } } = await supabaseAdmin.auth.admin.listUsers();
+  const existingAuthUser = users.find(u => u.email === normalizedEmail);
+  if (existingAuthUser) {
+    const { data: otherProfile } = await supabaseAdmin
+      .from('profiles')
+      .select('firm_id')
+      .eq('id', existingAuthUser.id)
+      .maybeSingle();
+    if (otherProfile && otherProfile.firm_id !== ctx.firmId) {
+      return NextResponse.json(
+        { success: false, error: 'This email is already registered with another firm' },
+        { status: 409 }
+      );
+    }
+  }
+
+  // Create auth user (confirmed, no password)
+  const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
+    email: normalizedEmail,
+    email_confirm: true,
+  });
+  if (createError || !newUser.user) {
+    return NextResponse.json(
+      { success: false, error: createError?.message || 'Failed to create user' },
+      { status: 500 }
+    );
+  }
+
+  // Insert profile row
+  const { data: profile, error: profileError } = await supabaseAdmin
+    .from('profiles')
+    .insert({
+      id: newUser.user.id,
+      email: normalizedEmail,
+      full_name: fullName,
+      role: 'client',
+      firm_id: ctx.firmId,
+    })
+    .select('id, full_name, email, created_at')
+    .single();
+
+  if (profileError || !profile) {
+    // Clean up orphaned auth user
+    await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
+    return NextResponse.json(
+      { success: false, error: 'Failed to create client profile' },
+      { status: 500 }
+    );
+  }
+
+  // Generate magic set-password link
+  const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+    type: 'recovery',
+    email: normalizedEmail,
+  });
+  const inviteLink = linkError ? undefined : linkData?.properties?.action_link;
+
+  // Send invite email (non-blocking — account already created)
+  try {
+    await sendPortalInvite({ email: normalizedEmail, name: fullName, inviteLink });
+  } catch (emailErr) {
+    console.error('[POST /api/clients] Email send failed:', emailErr);
+  }
+
+  return NextResponse.json(
+    { success: true, data: { ...profile, conversation_count: 0 } },
+    { status: 201 }
+  );
 }
