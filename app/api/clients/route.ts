@@ -92,9 +92,12 @@ export async function POST(req: NextRequest) {
   }
 
   // Create auth user (confirmed, no password)
+  // NOTE: passing user_metadata.full_name so the on_auth_user_created trigger
+  // sets full_name on the auto-inserted profile row before we update it.
   const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
     email: normalizedEmail,
     email_confirm: true,
+    user_metadata: { full_name: fullName },
   });
   if (createError || !newUser.user) {
     console.error('[POST /api/clients] createUser failed:', createError?.message, createError);
@@ -104,21 +107,22 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Insert profile row
+  // Update the profile auto-created by the on_auth_user_created trigger.
+  // The trigger already inserted id/email/full_name/role — we just need to
+  // set firm_id (and confirm full_name in case metadata wasn't applied yet).
   const { data: profile, error: profileError } = await supabaseAdmin
     .from('profiles')
-    .insert({
-      id: newUser.user.id,
-      email: normalizedEmail,
+    .update({
       full_name: fullName,
       role: 'client',
       firm_id: ctx.firmId,
     })
+    .eq('id', newUser.user.id)
     .select('id, full_name, email, created_at')
     .single();
 
   if (profileError || !profile) {
-    console.error('[POST /api/clients] profile insert failed:', profileError?.message, profileError);
+    console.error('[POST /api/clients] profile update failed:', profileError?.message, profileError);
     // Clean up orphaned auth user
     await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
     return NextResponse.json(
