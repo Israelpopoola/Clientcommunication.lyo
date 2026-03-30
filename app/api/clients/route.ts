@@ -137,6 +137,7 @@ export async function POST(req: NextRequest) {
     email: normalizedEmail,
   });
   const inviteLink = linkError ? undefined : linkData?.properties?.action_link;
+  console.log('[INVITE_LINK]', inviteLink);
 
   // Send invite email (non-blocking — account already created)
   try {
