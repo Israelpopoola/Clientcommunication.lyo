@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json(
-    { success: true, data: { ...profile, conversation_count: 0 } },
+    { success: true, data: { ...profile, conversation_count: 0 }, _inviteLink: inviteLink },
     { status: 201 }
   );
 }
