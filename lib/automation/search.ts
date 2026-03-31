@@ -68,17 +68,12 @@ export async function searchPresetQA(
 
   const tsQuery = toTsQuery(query);
 
+  // toTsQuery() produces only [a-z0-9:*| ] so direct interpolation is safe.
   const { data, error } = await supabaseAdmin
     .from('preset_qa')
-    .select('id, question, answer, ts_rank(to_tsvector(\'english\', question || \' \' || answer), to_tsquery(\'english\', $1)) as rank')
+    .select(`id, question, answer, ts_rank(to_tsvector('english', question || ' ' || answer), to_tsquery('english', '${tsQuery}')) as rank`)
     .eq('firm_id', firmId)
     .eq('is_active', true)
-    // Postgres filter: only rows where the document matches
-    .filter(
-      `to_tsvector('english', question || ' ' || answer)`,
-      'is not',
-      null
-    )
     .order('rank', { ascending: false })
     .limit(MAX_QA_RESULTS);
 

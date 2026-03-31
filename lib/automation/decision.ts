@@ -187,12 +187,16 @@ export async function runAutomationPipeline(
   // ── Step 4: Generate AI response ──────────────────────────
   const provider = getProvider();
 
-  const firmContext = `
-Firm: ${firm.name}
+  const firmContext = searchResults.length > 0
+    ? `Firm: ${firm.name}
 You handle client inquiries on behalf of this professional firm.
 Always be professional, accurate, and helpful.
-If a question is outside your knowledge base, say so clearly and offer to have a team member follow up.
-  `.trim();
+If a question is outside the provided knowledge base, say so clearly and offer to have a team member follow up.`.trim()
+    : `Firm: ${firm.name}
+You handle client inquiries on behalf of this professional firm.
+Always be professional, accurate, and helpful.
+Answer using your general knowledge of tax, accounting, and financial topics.
+If you genuinely cannot answer a question, acknowledge it briefly and offer to have a team member follow up.`.trim();
 
   let aiContent = '';
   let promptTokens = 0;

@@ -99,8 +99,10 @@ export async function POST(req: NextRequest) {
       ? 'pending_approval'
       : 'sent';
 
+  // Only set a deadline if this is a normal approval window (not an AI failure escalation).
+  // Escalated messages require manual review — the cron must not auto-send them.
   const approvalDeadline =
-    status === 'pending_approval' && firm.approval_window_secs
+    status === 'pending_approval' && !requiresEscalation && firm.approval_window_secs
       ? new Date(Date.now() + firm.approval_window_secs * 1000).toISOString()
       : null;
 

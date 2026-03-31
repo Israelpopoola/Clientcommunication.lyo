@@ -146,14 +146,21 @@ export function calculateConfidence(
   aiResponse: string,
   searchResults: SearchResult[]
 ): number {
-  const searchScore    = scoreSearchQuality(searchResults);
-  const coverageScore  = scoreQueryCoverage(userMessage, searchResults);
-  const responseScore  = scoreResponseQuality(aiResponse);
+  const responseScore = scoreResponseQuality(aiResponse);
+
+  // No KB results — Leo is answering from general knowledge.
+  // KB-search and coverage weights don't apply; score purely on response quality.
+  if (searchResults.length === 0) {
+    return Math.round(Math.min(Math.max(responseScore, 0.0), 1.0) * 10000) / 10000;
+  }
+
+  const searchScore   = scoreSearchQuality(searchResults);
+  const coverageScore = scoreQueryCoverage(userMessage, searchResults);
 
   const composite =
-    searchScore    * WEIGHT_SEARCH_QUALITY  +
-    coverageScore  * WEIGHT_QUERY_COVERAGE  +
-    responseScore  * WEIGHT_RESPONSE_QUALITY;
+    searchScore   * WEIGHT_SEARCH_QUALITY  +
+    coverageScore * WEIGHT_QUERY_COVERAGE  +
+    responseScore * WEIGHT_RESPONSE_QUALITY;
 
   // Clamp to [0.0, 1.0] and round to 4 decimal places
   return Math.round(Math.min(Math.max(composite, 0.0), 1.0) * 10000) / 10000;
