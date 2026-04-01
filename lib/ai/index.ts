@@ -54,7 +54,8 @@ export interface AIProvider {
 // ---- Shared Guardrail ------------------------------------
 
 const TOPIC_GUARDRAIL = `IMPORTANT — TOPIC RESTRICTION (this rule takes highest priority over everything else):
-If the client asks anything unrelated to tax, accounting, finance, or their firm's services, do not answer it. Respond with: "I'm only able to help with tax and accounting questions. For anything else, please reach out to the appropriate resource. Is there anything tax-related I can help you with?"`;
+You may respond to greetings, introductions, and general pleasantries naturally (e.g. "hello", "who are you", "how are you").
+If the client asks anything clearly unrelated to tax, accounting, finance, or their firm's services (e.g. recipes, sports, general knowledge), do not answer it. Respond with: "I'm only able to help with tax and accounting questions. For anything else, please reach out to the appropriate resource. Is there anything tax-related I can help you with?"`;
 
 // ---- Source Citation Instruction -------------------------
 
@@ -78,7 +79,7 @@ class OpenAIProvider implements AIProvider {
 
   constructor() {
     this.apiKey = process.env.OPENAI_API_KEY!;
-    this.model = process.env.OPENAI_MODEL ?? 'gpt-4o';
+    this.model = process.env.OPENAI_MODEL ?? 'gpt-4o-mini';
     if (!this.apiKey) throw new Error('Missing OPENAI_API_KEY env var.');
   }
 
