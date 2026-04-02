@@ -40,6 +40,7 @@ export default function SettingsPage() {
         approval_window_secs: d.data.approval_window_secs,
         auto_send_enabled: d.data.auto_send_enabled,
         avg_manual_response_mins: d.data.avg_manual_response_mins,
+        greeting_message: d.data.greeting_message ?? '',
       });
     }).finally(() => setLoading(false));
   }, []);
@@ -112,6 +113,15 @@ export default function SettingsPage() {
       <Section title="Firm Details">
         <Field label="Firm Name" hint="Displayed in the dashboard and used in AI context">
           <input value={form.name || ''} onChange={e => setForm({...form, name:e.target.value})} />
+        </Field>
+        <Field label="Leo Opening Message" hint="Sent automatically when a client starts a new conversation. Leave blank to use the default.">
+          <textarea
+            value={form.greeting_message || ''}
+            onChange={e => setForm({...form, greeting_message: e.target.value})}
+            placeholder={`Hi! I'm Leo, the AI assistant for ${form.name || 'your firm'}. How can I help you with your tax or accounting questions today?`}
+            rows={3}
+            style={{ width:'100%', resize:'vertical' }}
+          />
         </Field>
       </Section>
 

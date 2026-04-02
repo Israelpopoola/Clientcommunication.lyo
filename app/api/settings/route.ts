@@ -23,7 +23,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'confidence_threshold must be between 0 and 1' }, { status: 400 });
   }
 
-  const allowedFields = ['name', 'confidence_threshold', 'approval_mode', 'approval_window_secs', 'auto_send_enabled', 'avg_manual_response_mins'];
+  const allowedFields = ['name', 'confidence_threshold', 'approval_mode', 'approval_window_secs', 'auto_send_enabled', 'avg_manual_response_mins', 'greeting_message'];
   const updates: Record<string, any> = {};
   for (const field of allowedFields) { if (body[field] !== undefined) updates[field] = body[field]; }
 

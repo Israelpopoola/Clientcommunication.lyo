@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     // Validate firm exists and is active
     const { data: firm } = await supabaseAdmin
       .from('firms')
-      .select('id')
+      .select('id, name, greeting_message')
       .eq('id', body.firm_id)
       .single();
     if (!firm) return NextResponse.json({ success: false, error: 'Firm not found' }, { status: 404 });
@@ -69,6 +69,20 @@ export async function POST(request: NextRequest) {
       .insert({ firm_id: body.firm_id, client_id: ctx.userId, subject: body.subject ?? null, status: 'active' })
       .select().single();
     if (error) throw error;
+
+    // Send Leo's opening greeting immediately (non-blocking)
+    const greetingText = (firm as any).greeting_message?.trim() ||
+      `Hi! I'm Leo, the AI assistant for ${(firm as any).name}. How can I help you with your tax or accounting questions today?`;
+    supabaseAdmin.from('messages').insert({
+      conversation_id: data.id,
+      sender_type: 'ai',
+      content: greetingText,
+      status: 'sent',
+      confidence_score: 1,
+      is_flagged: false,
+      source_type: 'llm_generated',
+    }).then(() => {}, (err: Error) => console.error('[conversations] Failed to insert greeting:', err));
+
     return NextResponse.json({ success: true, data }, { status: 201 });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
