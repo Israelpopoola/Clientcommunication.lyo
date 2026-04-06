@@ -8,9 +8,10 @@
  * 2. Set AI_PROVIDER env var to your new provider name
  * 3. Register it in the getProvider() factory
  *
- * Supported providers: 'openai' (default), 'anthropic'
+ * Supported providers: 'anthropic' (default), 'openai'
  */
 
+import Anthropic from '@anthropic-ai/sdk';
 import type { SearchResult } from '@/types';
 
 // ---- Provider Interface -----------------------------------
@@ -152,16 +153,17 @@ ${contextBlock}${documentBlock}`;
   }
 }
 
-/** Anthropic Claude provider */
+/** Anthropic Claude provider (default) */
 class AnthropicProvider implements AIProvider {
   name = 'anthropic';
-  private apiKey: string;
+  private client: Anthropic;
   private model: string;
 
   constructor() {
-    this.apiKey = process.env.ANTHROPIC_API_KEY!;
-    this.model = process.env.ANTHROPIC_MODEL ?? 'claude-opus-4-6';
-    if (!this.apiKey) throw new Error('Missing ANTHROPIC_API_KEY env var.');
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) throw new Error('Missing ANTHROPIC_API_KEY env var.');
+    this.client = new Anthropic({ apiKey });
+    this.model = process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001';
   }
 
   async generate(options: AIGenerateOptions): Promise<AIProviderResponse> {
@@ -196,37 +198,27 @@ INSTRUCTIONS:
 ${contextBlock}${documentBlock}`;
 
     // Convert history to Anthropic format (no system role in messages)
-    const anthropicMessages = [
-      ...history.filter((m) => m.role !== 'system'),
-      { role: 'user' as const, content: userMessage },
-    ];
+    const anthropicMessages = history
+      .filter((m) => m.role !== 'system')
+      .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
+    anthropicMessages.push({ role: 'user', content: userMessage });
 
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': this.apiKey,
-        'anthropic-version': '2023-06-01',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: this.model,
-        max_tokens: maxTokens,
-        system: systemPrompt,
-        messages: anthropicMessages,
-      }),
+    const message = await this.client.messages.create({
+      model: this.model,
+      max_tokens: maxTokens,
+      system: systemPrompt,
+      messages: anthropicMessages,
     });
 
-    if (!response.ok) {
-      const err = await response.text();
-      throw new Error(`Anthropic API error: ${response.status} ${err}`);
+    const textBlock = message.content.find((b) => b.type === 'text');
+    if (!textBlock || textBlock.type !== 'text') {
+      throw new Error('Anthropic response contained no text block');
     }
 
-    const json = await response.json();
-
     return {
-      content: json.content[0].text.trim(),
-      promptTokens: json.usage.input_tokens,
-      completionTokens: json.usage.output_tokens,
+      content: textBlock.text.trim(),
+      promptTokens: message.usage.input_tokens,
+      completionTokens: message.usage.output_tokens,
     };
   }
 }
@@ -237,21 +229,21 @@ let providerInstance: AIProvider | null = null;
 
 /**
  * Returns the configured AI provider singleton.
- * Set AI_PROVIDER env var to 'openai' or 'anthropic'.
- * Defaults to 'openai'.
+ * Set AI_PROVIDER env var to 'anthropic' or 'openai'.
+ * Defaults to 'anthropic'.
  */
 export function getProvider(): AIProvider {
   if (providerInstance) return providerInstance;
 
-  const providerName = process.env.AI_PROVIDER ?? 'openai';
+  const providerName = process.env.AI_PROVIDER ?? 'anthropic';
 
   switch (providerName) {
-    case 'anthropic':
-      providerInstance = new AnthropicProvider();
-      break;
     case 'openai':
-    default:
       providerInstance = new OpenAIProvider();
+      break;
+    case 'anthropic':
+    default:
+      providerInstance = new AnthropicProvider();
       break;
   }
 
