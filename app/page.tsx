@@ -491,9 +491,9 @@ export default function HomePage() {
         <footer className="bg-[#F0EDE8] border-t border-[#E2E2DD] flex justify-between items-center w-full px-16 py-10 font-body text-[0.6875rem] uppercase tracking-[0.05em] text-[#797b77]">
           <div className="opacity-60">© 2025 Ly&#333; Solutions. All rights reserved.</div>
           <div className="flex gap-8">
-            <a className="hover:text-[#111111] transition-colors duration-200" href="#">Privacy</a>
-            <a className="hover:text-[#111111] transition-colors duration-200" href="#">Terms</a>
-            <a className="hover:text-[#111111] transition-colors duration-200" href="#">Contact</a>
+            <a className="hover:text-[#111111] transition-colors duration-200" href="/legal">Legal</a>
+            <a className="hover:text-[#111111] transition-colors duration-200" href="/legal#privacy">Privacy</a>
+            <a className="hover:text-[#111111] transition-colors duration-200" href="/legal#terms">Terms</a>
           </div>
         </footer>
       </div>
