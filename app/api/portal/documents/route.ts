@@ -8,7 +8,10 @@ const admin = createClient(
 );
 
 async function getAuthUser(req: NextRequest) {
-  const token = req.headers.get('authorization')?.replace('Bearer ', '') ?? '';
+  const cookieToken = req.cookies.get('cc_token')?.value;
+  const authHeader = req.headers.get('authorization') || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+  const token = cookieToken || bearerToken;
   if (!token) return null;
   const client = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
