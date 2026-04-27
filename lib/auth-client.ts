@@ -53,7 +53,15 @@ export async function apiFetch(path: string, options: RequestInit = {}) {
     }
     throw new Error('Unauthorized');
   }
-  const data = await res.json();
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(`Server returned non-JSON response (${res.status} ${res.statusText}) for ${path}`);
+  }
+  const text = await res.text();
+  if (!text.trim()) {
+    throw new Error(`Server returned empty response (${res.status} ${res.statusText}) for ${path}`);
+  }
+  const data = JSON.parse(text);
   if (!data.success && data.error) throw new Error(data.error);
   return data;
 }
