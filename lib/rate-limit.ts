@@ -18,8 +18,13 @@ function getIp(req: NextRequest): string {
 }
 
 async function limit(limiter: Ratelimit, req: NextRequest): Promise<NextResponse | null> {
-  const { success } = await limiter.limit(getIp(req));
-  return success ? null : NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  try {
+    const { success } = await limiter.limit(getIp(req));
+    return success ? null : NextResponse.json({ success: false, error: 'Too many requests' }, { status: 429 });
+  } catch {
+    // Redis unavailable — fail open so users are not locked out
+    return null;
+  }
 }
 
 export const rateLimitStrict   = (req: NextRequest) => limit(strict,   req);

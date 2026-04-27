@@ -34,8 +34,13 @@ export async function signIn(email: string, password: string): Promise<void> {
 
 /** Sign out — clears server cookie and local user cache. */
 export async function signOut(): Promise<void> {
-  await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-  clearToken();
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch {
+    // Network failure — still clear local state so the user is logged out client-side
+  } finally {
+    clearToken();
+  }
 }
 
 /** Authenticated API fetch. Cookie is sent automatically. */
