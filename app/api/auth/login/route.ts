@@ -18,14 +18,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'email and password required' }, { status: 400 });
   }
 
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
-    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
-  });
-  const data = await res.json();
+  let supaRes: Response;
+  let data: any;
+  try {
+    supaRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+    });
+    const contentType = supaRes.headers.get('content-type') || '';
+    const text = await supaRes.text();
+    if (!text.trim() || !contentType.includes('application/json')) {
+      return NextResponse.json({ success: false, error: 'Authentication service unavailable' }, { status: 503 });
+    }
+    data = JSON.parse(text);
+  } catch {
+    return NextResponse.json({ success: false, error: 'Authentication service unavailable' }, { status: 503 });
+  }
 
-  if (!res.ok) {
+  if (!supaRes.ok) {
     // Generic error — never reveal whether the email exists
     return NextResponse.json({ success: false, error: 'Invalid credentials' }, { status: 401 });
   }

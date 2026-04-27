@@ -26,7 +26,9 @@ export async function signIn(email: string, password: string): Promise<void> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
   });
-  const data = await res.json();
+  const text = await res.text();
+  if (!text.trim()) throw new Error('Empty response from /api/auth/login');
+  const data = JSON.parse(text);
   if (!res.ok || !data.success) throw new Error(data.error || 'Sign in failed');
 }
 
