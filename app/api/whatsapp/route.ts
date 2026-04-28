@@ -69,7 +69,9 @@ export async function POST(req: NextRequest) {
   const channel: string = parsed.payload?.channel ?? 'whatsapp';
 
   if (!phoneNumber || !messageBody) {
-    await sentReply(phoneNumber, 'Sorry, something went wrong. Please try again.');
+    if (phoneNumber) {
+      await sentReply(phoneNumber, 'Sorry, something went wrong. Please try again.');
+    }
     return NextResponse.json({ received: true });
   }
 
