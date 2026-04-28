@@ -1,13 +1,21 @@
 /**
  * app/api/whatsapp/route.ts
  *
- * Twilio WhatsApp webhook with secure email verification for account linking.
+ * Sent.dm webhook handler — replaces Twilio.
+ * Supports WhatsApp and SMS inbound via Sent.dm's unified webhook.
  *
  * Linking flow for new numbers:
  *   1. Any message from unknown number → ask for email
  *   2. They send email → generate 6-digit code → store in DB → email it to them
  *   3. They reply with the 6-digit code → verify → link phone → confirmed
  *   4. All future messages → run through Leo as normal
+ *
+ * Inbound payload shape (Sent.dm `message.received` event):
+ * {
+ *   field: "message",
+ *   sub_type: "message.received",
+ *   payload: { from: "+1234567890", text: "...", channel: "whatsapp" | "sms", ... }
+ * }
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -15,18 +23,24 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { runAutomationPipeline } from '@/lib/automation/decision';
 import { sendPortalInvite } from '@/lib/email/send-portal-invite';
 import { rateLimitStrict } from '@/lib/rate-limit';
+import { sent } from '@/lib/sent';
 
-// ---- Twilio reply helper ----------------------------------
+// ---- Sent.dm reply helper --------------------------------
 
-function twimlReply(message: string): NextResponse {
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-  <Message>${message}</Message>
-</Response>`;
-  return new NextResponse(xml, {
-    status: 200,
-    headers: { 'Content-Type': 'text/xml' },
-  });
+async function sentReply(to: string, message: string): Promise<void> {
+  try {
+    await sent.messages.send({
+      to: [to],
+      template: {
+        id: process.env.SENT_TEMPLATE_ID!,
+        name: 'leo_reply',
+        parameters: { body: message },
+      },
+      channel: ['whatsapp'],
+    });
+  } catch (err) {
+    console.error('[whatsapp] Failed to send Sent.dm message:', err);
+  }
 }
 
 // ---- Generate 6-digit code --------------------------------
@@ -41,15 +55,22 @@ export async function POST(req: NextRequest) {
   const limit = await rateLimitStrict(req);
   if (limit) return limit;
 
-  const body = await req.text();
-  const params = new URLSearchParams(body);
+  let parsed: any;
+  try { parsed = await req.json(); }
+  catch { return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 }); }
 
-  const rawFrom = params.get('From') ?? '';
-  const messageBody = params.get('Body')?.trim() ?? '';
-  const phoneNumber = rawFrom.replace('whatsapp:', '');
+  // Ignore non-message events (e.g. delivery status callbacks)
+  if (parsed.field !== 'message' || parsed.sub_type !== 'message.received') {
+    return NextResponse.json({ received: true });
+  }
+
+  const phoneNumber: string = parsed.payload?.from ?? '';
+  const messageBody: string = parsed.payload?.text?.trim() ?? '';
+  const channel: string = parsed.payload?.channel ?? 'whatsapp';
 
   if (!phoneNumber || !messageBody) {
-    return twimlReply('Sorry, something went wrong. Please try again.');
+    await sentReply(phoneNumber, 'Sorry, something went wrong. Please try again.');
+    return NextResponse.json({ received: true });
   }
 
   // ── Look up profile by phone number ───────────────────────
@@ -79,9 +100,11 @@ export async function POST(req: NextRequest) {
         .maybeSingle();
 
       if (!pending) {
-        return twimlReply(
+        await sentReply(
+          phoneNumber,
           'That code is incorrect or has expired. Send your email address again to get a new one.'
         );
+        return NextResponse.json({ received: true });
       }
 
       // Find profile by email
@@ -93,9 +116,11 @@ export async function POST(req: NextRequest) {
         .maybeSingle();
 
       if (!profileByEmail) {
-        return twimlReply(
+        await sentReply(
+          phoneNumber,
           'We could not find your account. Please contact your advisor directly.'
         );
+        return NextResponse.json({ received: true });
       }
 
       // Link phone number
@@ -115,9 +140,11 @@ export async function POST(req: NextRequest) {
         .catch(err => console.error('[whatsapp] Portal invite email failed:', err));
 
       const firstName = profileByEmail.full_name?.split(' ')[0] ?? 'there';
-      return twimlReply(
-        `You're all set, ${firstName}! Your WhatsApp is now linked to your account.\n\nYou can message here any time and I'll help you directly.`
+      await sentReply(
+        phoneNumber,
+        `You're all set, ${firstName}! Your ${channel === 'whatsapp' ? 'WhatsApp' : 'number'} is now linked to your account.\n\nYou can message here any time and I'll help you directly.`
       );
+      return NextResponse.json({ received: true });
     }
 
     // They sent an email — generate and send a code
@@ -133,9 +160,11 @@ export async function POST(req: NextRequest) {
         .maybeSingle();
 
       if (!profileByEmail) {
-        return twimlReply(
+        await sentReply(
+          phoneNumber,
           `We couldn't find an account with that email. Please check the address and try again, or contact your advisor.`
         );
+        return NextResponse.json({ received: true });
       }
 
       // Generate code — expires in 10 minutes
@@ -165,15 +194,19 @@ export async function POST(req: NextRequest) {
 
       console.log(`[whatsapp] Verification code for ${email}: ${code}`);
 
-      return twimlReply(
-        `We've sent a 6-digit verification code to ${email}.\n\nReply here with the code to link your WhatsApp. It expires in 10 minutes.`
+      await sentReply(
+        phoneNumber,
+        `We've sent a 6-digit verification code to ${email}.\n\nReply here with the code to link your account. It expires in 10 minutes.`
       );
+      return NextResponse.json({ received: true });
     }
 
     // Unknown message from unlinked number
-    return twimlReply(
-      `Hi! I'm Leo, the AI assistant for your advisory firm.\n\nI don't recognise this number yet. Reply with the email address on your account and I'll send you a verification code to link your WhatsApp.`
+    await sentReply(
+      phoneNumber,
+      `Hi! I'm Leo, the AI assistant for your advisory firm.\n\nI don't recognise this number yet. Reply with the email address on your account and I'll send you a verification code to link your account.`
     );
+    return NextResponse.json({ received: true });
   }
 
   // ── LINKED NUMBER — run AI pipeline ──────────────────────
@@ -200,7 +233,7 @@ export async function POST(req: NextRequest) {
         client_id: profile.id,
         subject: messageBody.slice(0, 80),
         status: 'active',
-        channel: 'whatsapp',
+        channel,
       })
       .select()
       .single();
@@ -208,7 +241,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (!conversation) {
-    return twimlReply('Sorry, we could not process your message. Please try again shortly.');
+    await sentReply(phoneNumber, 'Sorry, we could not process your message. Please try again shortly.');
+    return NextResponse.json({ received: true });
   }
 
   // Store client message
@@ -218,7 +252,7 @@ export async function POST(req: NextRequest) {
     sender_type: 'client',
     content: messageBody,
     status: 'sent',
-    channel: 'whatsapp',
+    channel,
   });
 
   await supabaseAdmin
@@ -234,7 +268,8 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (!firm) {
-    return twimlReply('Sorry, something went wrong. Your message has been received.');
+    await sentReply(phoneNumber, 'Sorry, something went wrong. Your message has been received.');
+    return NextResponse.json({ received: true });
   }
 
   // Run AI pipeline
@@ -250,10 +285,6 @@ export async function POST(req: NextRequest) {
 
     const aiResult = decision.aiResult;
 
-    // On WhatsApp the reply is already sent to the client via TwiML.
-    // Always store as 'sent' so it appears in the firm dashboard and
-    // is included in conversation history for future messages.
-    // We still flag it and update conversation status if needed.
     await supabaseAdmin.from('messages').insert({
       conversation_id: conversation.id,
       sender_type: 'ai',
@@ -263,7 +294,7 @@ export async function POST(req: NextRequest) {
       source_type: aiResult.sourceType,
       is_flagged: aiResult.flagged,
       flag_reason: aiResult.flagReason,
-      channel: 'whatsapp',
+      channel,
     });
 
     if (decision.requiresEscalation) {
@@ -279,5 +310,6 @@ export async function POST(req: NextRequest) {
     aiReply = 'Thank you for your message. A member of our team will be in touch shortly.';
   }
 
-  return twimlReply(aiReply);
+  await sentReply(phoneNumber, aiReply);
+  return NextResponse.json({ received: true });
 }
