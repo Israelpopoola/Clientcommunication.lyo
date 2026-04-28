@@ -23,16 +23,21 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { runAutomationPipeline } from '@/lib/automation/decision';
 import { sendPortalInvite } from '@/lib/email/send-portal-invite';
 import { rateLimitStrict } from '@/lib/rate-limit';
-import { sent } from '@/lib/sent';
+import { getSentClient } from '@/lib/sent';
 
 // ---- Sent.dm reply helper --------------------------------
 
 async function sentReply(to: string, message: string): Promise<void> {
+  const client = getSentClient();
+  if (!client || !process.env.SENT_TEMPLATE_ID) {
+    console.warn('[whatsapp] Sent.dm not configured (SENT_API_KEY / SENT_TEMPLATE_ID missing) — skipping outbound message');
+    return;
+  }
   try {
-    await sent.messages.send({
+    await client.messages.send({
       to: [to],
       template: {
-        id: process.env.SENT_TEMPLATE_ID!,
+        id: process.env.SENT_TEMPLATE_ID,
         name: 'leo_reply',
         parameters: { body: message },
       },
