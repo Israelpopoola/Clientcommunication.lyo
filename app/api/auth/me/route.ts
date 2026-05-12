@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     if (ctx.profile.role === 'firm_user' && ctx.firmId) {
       const { data } = await supabaseAdmin
         .from('firms')
-        .select('id, name, slug, confidence_threshold, approval_mode, approval_window_secs, auto_send_enabled')
+        .select('id, name, slug, confidence_threshold, approval_mode, approval_window_secs, auto_send_enabled, subscription_status, subscription_plan, stripe_subscription_id')
         .eq('id', ctx.firmId)
         .single();
       firm = data;
