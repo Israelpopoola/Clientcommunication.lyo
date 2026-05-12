@@ -25,7 +25,12 @@ export async function POST(req: NextRequest) {
 
   if (!firm) return NextResponse.json({ error: 'Firm not found' }, { status: 404 });
 
-  const subscription = await stripe.subscriptions.retrieve(body.subscriptionId);
+  let subscription: Awaited<ReturnType<typeof stripe.subscriptions.retrieve>>;
+  try {
+    subscription = await stripe.subscriptions.retrieve(body.subscriptionId);
+  } catch {
+    return NextResponse.json({ error: 'Subscription not found' }, { status: 404 });
+  }
 
   if (subscription.customer !== firm.stripe_customer_id) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });

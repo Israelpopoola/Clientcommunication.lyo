@@ -28,13 +28,17 @@ export async function POST(req: NextRequest) {
 
   switch (event.type) {
     case 'invoice.paid': {
-      const sub = await stripe.subscriptions.retrieve(obj.subscription);
-      const plan = sub.metadata.plan;
-      await updateFirmByCustomer(obj.customer, {
-        subscription_status: 'active',
-        subscription_plan: plan || null,
-        stripe_subscription_id: obj.subscription,
-      });
+      try {
+        const sub = await stripe.subscriptions.retrieve(obj.subscription);
+        const plan = sub.metadata.plan;
+        await updateFirmByCustomer(obj.customer, {
+          subscription_status: 'active',
+          subscription_plan: plan || null,
+          stripe_subscription_id: obj.subscription,
+        });
+      } catch (err) {
+        console.error('[webhook] Failed to process invoice.paid:', err);
+      }
       break;
     }
 
