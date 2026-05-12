@@ -13,6 +13,7 @@ export interface Firm {
   id: string; name: string; slug: string; confidence_threshold: number;
   approval_mode: boolean; approval_window_secs: number; auto_send_enabled: boolean;
   avg_manual_response_mins: number; created_at: string; updated_at: string;
+  subscription_status: string; subscription_plan: string | null; stripe_subscription_id: string | null;
 }
 export interface Conversation {
   id: string; firm_id: string; client_id: string; status: ConversationStatus;
