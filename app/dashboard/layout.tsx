@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { getStoredUser, clearToken } from '@/lib/auth-client';
+import { getStoredUser, clearToken, apiFetch, storeUser } from '@/lib/auth-client';
 import { getTheme, setTheme } from '@/lib/theme';
 
 const NAV = [
@@ -12,6 +12,7 @@ const NAV = [
   { href: '/dashboard/knowledge', label: 'Knowledge Base', icon: '◈' },
   { href: '/dashboard/clients', label: 'Clients', icon: '◎' },
   { href: '/dashboard/keywords', label: 'Keywords', icon: '⚑' },
+  { href: '/dashboard/billing', label: 'Billing', icon: '◉' },
   { href: '/dashboard/settings', label: 'Settings', icon: '⊙' },
 ];
 
@@ -33,7 +34,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     const u = getStoredUser();
     if (!u || u.role === 'client') { router.replace('/login'); return; }
-    setUser(u);
+    apiFetch('/api/auth/me').then(me => {
+      storeUser(me.data.user);
+      const firm = me.data.firm;
+      if (firm && firm.subscription_status !== 'active') {
+        router.replace('/pay');
+        return;
+      }
+      setUser(me.data.user);
+    }).catch(() => {
+      router.replace('/login');
+    });
   }, []);
 
   function handleSignOut() {
