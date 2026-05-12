@@ -112,7 +112,12 @@ export default function LoginPage() {
       await signIn(email, password);
       const me = await apiFetch('/api/auth/me');
       storeUser(me.data.user);
-      router.replace('/dashboard');
+      const firm = me.data.firm;
+      if (firm && firm.subscription_status !== 'active') {
+        router.replace('/pay');
+      } else {
+        router.replace('/dashboard');
+      }
     } catch (err: any) {
       setError(err.message || 'Invalid credentials');
     } finally {
