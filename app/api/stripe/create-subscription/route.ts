@@ -55,8 +55,8 @@ export async function POST(req: NextRequest) {
       if (existing.status === 'incomplete') {
         await stripe.subscriptions.cancel(firm.stripe_subscription_id);
       }
-    } catch {
-      // Subscription may not exist in Stripe — continue
+    } catch (err: any) {
+      if (err?.code !== 'resource_missing') throw err;
     }
   }
 
@@ -70,18 +70,35 @@ export async function POST(req: NextRequest) {
     metadata: { firm_id: ctx.firmId, plan },
   });
 
-  const invoice = subscription.latest_invoice as Stripe.Invoice;
+  if (!subscription.latest_invoice || typeof subscription.latest_invoice === 'string') {
+    return NextResponse.json({ error: 'Failed to create payment intent' }, { status: 500 });
+  }
+  const invoice = subscription.latest_invoice as Stripe.Invoice & {
+    payment_intent?: string | Stripe.PaymentIntent | null;
+  };
+
+  if (!invoice.payment_intent || typeof invoice.payment_intent === 'string') {
+    return NextResponse.json({ error: 'Failed to get payment intent' }, { status: 500 });
+  }
   const paymentIntent = invoice.payment_intent as Stripe.PaymentIntent;
 
-  if (!paymentIntent?.client_secret) {
-    return NextResponse.json({ error: 'Failed to get payment intent' }, { status: 500 });
+  if (!paymentIntent.client_secret) {
+    return NextResponse.json({ error: 'Failed to get client secret' }, { status: 500 });
   }
 
   // Store subscription ID in DB
-  await supabaseAdmin
+  const { error: updateError } = await supabaseAdmin
     .from('firms')
     .update({ stripe_subscription_id: subscription.id })
     .eq('id', ctx.firmId);
+
+  if (updateError) {
+    console.error('[create-subscription] Failed to persist subscription_id:', {
+      firmId: ctx.firmId,
+      subscriptionId: subscription.id,
+      error: updateError.message,
+    });
+  }
 
   return NextResponse.json({
     clientSecret: paymentIntent.client_secret,
