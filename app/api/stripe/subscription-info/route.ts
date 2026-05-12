@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     .eq('id', ctx.firmId)
     .single();
 
-  if (!firm) return NextResponse.json({ error: 'Firm not found' }, { status: 404 });
+  if (!firm) return NextResponse.json({ success: false, error: 'Firm not found' }, { status: 404 });
 
   let nextBillingDate: number | null = null;
 
@@ -28,6 +28,7 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({
+    success: true,
     data: {
       plan: firm.subscription_plan,
       status: firm.subscription_status,

@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (!firm?.stripe_customer_id) {
-    return NextResponse.json({ error: 'No billing account found' }, { status: 404 });
+    return NextResponse.json({ success: false, error: 'No billing account found' }, { status: 404 });
   }
 
   const origin = req.headers.get('origin') || 'https://lyocc.com';
