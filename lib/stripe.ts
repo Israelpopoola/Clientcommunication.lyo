@@ -1,0 +1,31 @@
+// lib/stripe.ts
+import Stripe from 'stripe';
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+  apiVersion: '2024-04-10',
+});
+
+export default stripe;
+
+export const PLANS = {
+  starter: {
+    label: 'Starter',
+    price: 149,
+    priceId: process.env.STRIPE_PRICE_STARTER!,
+    features: ['Up to 50 clients', 'AI-powered messaging', 'WhatsApp & SMS'],
+  },
+  growth: {
+    label: 'Growth',
+    price: 299,
+    priceId: process.env.STRIPE_PRICE_GROWTH!,
+    features: ['Up to 200 clients', 'All Starter features', 'Priority support'],
+  },
+  pro: {
+    label: 'Pro',
+    price: 499,
+    priceId: process.env.STRIPE_PRICE_PRO!,
+    features: ['Unlimited clients', 'All Growth features', 'Dedicated onboarding'],
+  },
+} as const;
+
+export type PlanKey = keyof typeof PLANS;
