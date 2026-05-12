@@ -13,6 +13,7 @@ const PUBLIC_PATHS = [
   '/api/auth',
   '/api/cron',
   '/api/whatsapp',
+  '/api/stripe/webhook', // Stripe sends raw body — must be public
   '/_next',
   '/favicon.ico',
 ];
@@ -27,6 +28,8 @@ const PROTECTED_API_PREFIXES = [
   '/api/settings',
   '/api/irs',
   '/api/portal',
+  '/api/clients',
+  '/api/stripe', // all stripe routes except /webhook above
 ];
 
 export function middleware(request: NextRequest) {
