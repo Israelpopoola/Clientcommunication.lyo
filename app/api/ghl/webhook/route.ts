@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
   const { data: firm } = await supabaseAdmin
     .from('firms')
     .select('*')
-    .eq('ghl_location_id', process.env.GHL_LOCATION_ID)
+    .eq('ghl_location_id', locationId)
     .maybeSingle();
 
   if (!firm) {
