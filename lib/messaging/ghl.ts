@@ -1,0 +1,35 @@
+const GHL_API_BASE = 'https://services.leadconnectorhq.com';
+const GHL_API_VERSION = '2021-07-28';
+
+export async function sendGhlMessage({
+  conversationId,
+  message,
+}: {
+  conversationId: string;
+  message: string;
+}): Promise<void> {
+  const apiKey = process.env.GHL_API_KEY;
+  if (!apiKey) {
+    console.warn('[ghl] GHL_API_KEY not configured — skipping outbound message');
+    return;
+  }
+
+  const res = await fetch(`${GHL_API_BASE}/conversations/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Version: GHL_API_VERSION,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      type: 'SMS',
+      conversationId,
+      message,
+    }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`[ghl] Send failed ${res.status}: ${text}`);
+  }
+}
