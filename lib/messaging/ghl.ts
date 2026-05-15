@@ -1,5 +1,5 @@
-const GHL_API_BASE = 'https://services.leadconnectorhq.com';
-const GHL_API_VERSION = '2021-07-28';
+export const GHL_API_BASE = 'https://services.leadconnectorhq.com';
+export const GHL_API_VERSION = '2021-07-28';
 
 export async function sendGhlMessage({
   conversationId,
@@ -10,7 +10,7 @@ export async function sendGhlMessage({
 }): Promise<void> {
   const apiKey = process.env.GHL_API_KEY;
   if (!apiKey) {
-    console.warn('[ghl] GHL_API_KEY not configured — skipping outbound message');
+    console.error('[ghl] GHL_API_KEY not configured — skipping outbound message');
     return;
   }
 

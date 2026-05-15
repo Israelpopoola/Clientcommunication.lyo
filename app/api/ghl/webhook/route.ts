@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { runAutomationPipeline } from '@/lib/automation/decision';
 import { rateLimitStrict } from '@/lib/rate-limit';
-import { sendGhlMessage } from '@/lib/messaging/ghl';
-
-const GHL_API_BASE = 'https://services.leadconnectorhq.com';
-const GHL_API_VERSION = '2021-07-28';
+import { sendGhlMessage, GHL_API_BASE, GHL_API_VERSION } from '@/lib/messaging/ghl';
 const GHL_ESCALATION_REPLY =
   'Thank you for your message — a member of our team will follow up with you shortly.';
 
@@ -147,6 +144,7 @@ export async function POST(req: NextRequest) {
     .select('id, firm_id, full_name, role, email')
     .eq('phone_number', phoneNumber)
     .eq('role', 'client')
+    .eq('firm_id', firm.id)
     .maybeSingle();
 
   // Auto-create profile for unknown numbers
