@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   if (firm.stripe_subscription_id) {
     try {
       const sub = await stripe.subscriptions.retrieve(firm.stripe_subscription_id);
-      nextBillingDate = sub.current_period_end;
+      nextBillingDate = sub.items.data[0]?.current_period_end ?? null;
     } catch {
       // Stripe lookup failed — return DB data only
     }
