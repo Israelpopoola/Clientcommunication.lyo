@@ -3,6 +3,8 @@ import { requireFirmUser } from '@/lib/utils/auth';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import stripe from '@/lib/stripe';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(req: NextRequest) {
   const result = await requireFirmUser(req);
   if ('response' in result) return result.response;

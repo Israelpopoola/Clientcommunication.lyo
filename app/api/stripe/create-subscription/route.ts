@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireFirmUser } from '@/lib/utils/auth';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import stripe, { PLANS, PlanKey } from '@/lib/stripe';
+
+export const dynamic = 'force-dynamic';
 import type Stripe from 'stripe';
 
 export async function POST(req: NextRequest) {

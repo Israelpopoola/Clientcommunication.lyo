@@ -3,6 +3,8 @@ import { requireFirmUser } from '@/lib/utils/auth';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import stripe, { PlanKey } from '@/lib/stripe';
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(req: NextRequest) {
   const result = await requireFirmUser(req);
   if ('response' in result) return result.response;

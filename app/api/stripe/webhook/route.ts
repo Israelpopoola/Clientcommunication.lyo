@@ -3,6 +3,8 @@ import stripe from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import type Stripe from 'stripe';
 
+export const dynamic = 'force-dynamic';
+
 export const runtime = 'nodejs';
 
 async function updateFirmByCustomer(customerId: string, update: Record<string, unknown>) {
