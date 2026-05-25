@@ -48,7 +48,20 @@ async function fetchGhlConversation(contactId: string, locationId: string): Prom
     const data = await res.json();
     const conv = data.conversations?.[0];
     if (!conv) return null;
-    return { id: conv.id, type: conv.type ?? 'SMS' };
+    console.log('[ghl] conversation type raw:', conv.type, conv.channel);
+    // Map GHL conversation type to valid send message type
+    const typeMap: Record<string, string> = {
+      '1': 'SMS', 'SMS': 'SMS', 'TYPE_PHONE': 'SMS',
+      '2': 'Email', 'Email': 'Email', 'TYPE_EMAIL': 'Email',
+      '3': 'Call', 'Call': 'Call',
+      '4': 'WhatsApp', 'WhatsApp': 'WhatsApp',
+      '5': 'GMB', 'GMB': 'GMB',
+      '6': 'IG', 'IG': 'IG',
+      '7': 'FB', 'FB': 'FB',
+      '8': 'Custom', 'Custom': 'Custom',
+    };
+    const resolvedType = typeMap[String(conv.type)] ?? typeMap[String(conv.channel)] ?? 'SMS';
+    return { id: conv.id, type: resolvedType };
   } catch {
     return null;
   }
