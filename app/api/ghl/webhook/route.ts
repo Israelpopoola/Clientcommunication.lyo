@@ -106,8 +106,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ received: true });
   }
 
+  // TEMP DEBUG — remove after confirming payload shape
+  console.log('[ghl] raw payload:', JSON.stringify(parsed));
+  console.log('[ghl] GHL_LOCATION_ID env:', process.env.GHL_LOCATION_ID);
+
   // Only handle inbound messages — ignore delivery receipts and other events
   if (parsed.type !== 'InboundMessage') {
+    console.log('[ghl] skipped — type:', parsed.type);
     return NextResponse.json({ received: true });
   }
 
@@ -119,10 +124,12 @@ export async function POST(req: NextRequest) {
 
   // Security check: reject webhooks not matching our configured location
   if (!locationId || locationId !== process.env.GHL_LOCATION_ID) {
+    console.log('[ghl] skipped — locationId mismatch:', locationId, '!==', process.env.GHL_LOCATION_ID);
     return NextResponse.json({ received: true });
   }
 
   if (!phoneNumber || !messageBody || !ghlConversationId) {
+    console.log('[ghl] skipped — missing fields. phone:', phoneNumber, 'body:', messageBody, 'convId:', ghlConversationId);
     return NextResponse.json({ received: true });
   }
 
