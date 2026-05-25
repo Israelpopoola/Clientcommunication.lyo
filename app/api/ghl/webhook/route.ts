@@ -110,12 +110,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ received: true });
   }
 
-  // Location security check — only enforced when env var is configured
-  if (process.env.GHL_LOCATION_ID && locationId !== process.env.GHL_LOCATION_ID) {
-    console.log('[ghl] skipped — locationId mismatch:', locationId, '!==', process.env.GHL_LOCATION_ID);
-    return NextResponse.json({ received: true });
-  }
-
   // Look up firm by ghl_location_id
   const { data: firm } = await supabaseAdmin
     .from('firms')
