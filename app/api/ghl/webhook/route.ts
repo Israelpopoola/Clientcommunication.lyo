@@ -135,10 +135,9 @@ export async function POST(req: NextRequest) {
   const phoneNumber: string = parsed.phone ?? '';
   const email: string = parsed.email ?? '';
   let ghlConversationId: string = parsed.conversationId ?? '';
-  // messageType from native webhook tells us the channel directly
-  const inboundMessageType: string = parsed.messageType ?? parsed.type === 'InboundMessage' ? (parsed.messageType ?? '') : '';
+  const messageSubject: string = parsed.messageSubject ?? parsed.message?.subject ?? '';
 
-  console.log('[ghl] payload fields — type:', parsed.type, 'messageType:', parsed.messageType, 'phone:', phoneNumber, 'email:', email, 'convId:', ghlConversationId);
+  console.log('[ghl] payload fields — phone:', phoneNumber, 'email:', email, 'subject:', messageSubject, 'convId:', ghlConversationId);
 
   if (!locationId || !messageBody) {
     console.log('[ghl] skipped — missing locationId or messageBody');
@@ -192,11 +191,12 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Determine reply channel — native webhook has messageType, workflow payloads don't
+  // Determine reply channel:
+  // - Email messages always have a subject; SMS never do
+  // - Fall back to phone presence if subject is ambiguous
   let ghlConversationType: string;
-  if (inboundMessageType) {
-    // Native webhook tells us directly
-    ghlConversationType = inboundMessageType;
+  if (messageSubject) {
+    ghlConversationType = 'Email';
   } else if (phoneNumber) {
     ghlConversationType = 'SMS';
   } else {
