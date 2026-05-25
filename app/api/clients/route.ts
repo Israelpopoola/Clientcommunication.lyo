@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await supabaseAdmin
     .from('profiles')
-    .select('id, full_name, email, phone_number, phone_verified, created_at, updated_at')
+    .select('id, full_name, email, phone_number, phone_verified, leo_enabled, created_at, updated_at')
     .eq('firm_id', ctx.firmId)
     .eq('role', 'client')
     .order('updated_at', { ascending: false });

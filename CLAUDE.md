@@ -51,6 +51,14 @@
 
 ---
 
+## Git Workflow
+
+- Default branch for all pushes: `develop`
+- Never push directly to `main` unless explicitly instructed
+- PRs should target `develop`; `main` is merged to separately
+
+---
+
 ## Core Principles
 
 - Simplicity First: Make every change as simple as possible. Impact minimal code.

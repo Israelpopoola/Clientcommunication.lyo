@@ -141,7 +141,7 @@ export async function POST(req: NextRequest) {
   // Look up profile by phone number
   let { data: profile } = await supabaseAdmin
     .from('profiles')
-    .select('id, firm_id, full_name, role, email')
+    .select('id, firm_id, full_name, role, email, leo_enabled')
     .eq('phone_number', phoneNumber)
     .eq('role', 'client')
     .eq('firm_id', firm.id)
@@ -210,6 +210,10 @@ export async function POST(req: NextRequest) {
     .from('conversations')
     .update({ updated_at: new Date().toISOString() })
     .eq('id', conversation.id);
+
+  if (!profile.leo_enabled) {
+    return NextResponse.json({ received: true });
+  }
 
   // Run Leo AI pipeline
   let replyText = GHL_ESCALATION_REPLY;
