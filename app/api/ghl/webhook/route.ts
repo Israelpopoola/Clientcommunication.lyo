@@ -61,18 +61,33 @@ async function createGhlProfile(
 ): Promise<{ id: string; firm_id: string; full_name: string | null; role: string; email: string; leo_enabled: boolean } | null> {
   const email = details?.email ?? `ghl_${phoneNumber.replace(/\D/g, '')}@noreply.placeholder`;
 
+  let userId: string;
+
   const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
     email,
     email_confirm: true,
     user_metadata: { full_name: details?.full_name ?? null, role: 'client' },
   });
 
-  if (authError || !authData.user) { console.error('[ghl] createUser failed:', authError); return null; }
+  if (authError) {
+    if (authError.code === 'email_exists') {
+      // User already exists in auth — look up their existing profile
+      const { data: existing } = await supabaseAdmin.auth.admin.getUserByEmail(email);
+      if (!existing?.user) { console.error('[ghl] email_exists but could not fetch user for:', email); return null; }
+      userId = existing.user.id;
+    } else {
+      console.error('[ghl] createUser failed:', authError);
+      return null;
+    }
+  } else {
+    if (!authData.user) return null;
+    userId = authData.user.id;
+  }
 
   const { data: profile, error: updateError } = await supabaseAdmin
     .from('profiles')
     .update({ phone_number: phoneNumber || null, phone_verified: !!phoneNumber, firm_id: firmId, full_name: details?.full_name ?? null })
-    .eq('id', authData.user.id)
+    .eq('id', userId)
     .select('id, firm_id, full_name, role, email, leo_enabled')
     .single();
 
