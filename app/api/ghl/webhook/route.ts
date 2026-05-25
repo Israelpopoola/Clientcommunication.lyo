@@ -41,7 +41,7 @@ async function fetchGhlConversation(contactId: string, locationId: string): Prom
   if (!apiKey || !contactId) return null;
   try {
     const res = await fetch(
-      `${GHL_API_BASE}/conversations/search?contactId=${contactId}&locationId=${locationId}`,
+      `${GHL_API_BASE}/conversations/search?contactId=${contactId}&locationId=${locationId}&sort=lastMessageDate&sortDirection=desc`,
       { headers: { Authorization: `Bearer ${apiKey}`, Version: GHL_API_VERSION } }
     );
     if (!res.ok) return null;

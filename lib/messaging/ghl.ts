@@ -25,11 +25,18 @@ export async function sendGhlMessage({
       Version: GHL_API_VERSION,
       'Content-Type': 'application/json',
     },
+    const isEmail = type === 'Email';
     body: JSON.stringify({
       type,
       ...(conversationId && { conversationId }),
       ...(contactId && { contactId }),
       message,
+      // Email requires subject + html fields
+      ...(isEmail && {
+        subject: 'Re: Your message',
+        html: message,
+        emailReplyMode: 'reply',
+      }),
     }),
   });
 
