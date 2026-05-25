@@ -71,6 +71,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, skipped: 'already processed' });
   }
 
+  // Safety net: skip pipeline if Leo is disabled for this client
+  const { data: clientProfile } = await supabaseAdmin
+    .from('profiles')
+    .select('leo_enabled')
+    .eq('id', conversation.client_id)
+    .single();
+
+  if (clientProfile && clientProfile.leo_enabled === false) {
+    return NextResponse.json({ ok: true, skipped: 'leo disabled' });
+  }
+
   const { data: firm } = await supabaseAdmin
     .from('firms')
     .select('*')

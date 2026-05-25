@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
   // Verify conversation belongs to this client
   const { data: profile } = await supabaseAdmin
     .from('profiles')
-    .select('id, firm_id, role')
+    .select('id, firm_id, role, leo_enabled')
     .eq('id', userId)
     .single();
 
@@ -168,16 +168,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to send message' }, { status: 500 });
   }
 
-  // Trigger the AI pipeline
-  try {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://lyoclientcomm.vercel.app';
-    await fetch(`${baseUrl}/api/messages/process`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ conversation_id: convId, message_id: message.id }),
-    });
-  } catch (_) {
-    // AI pipeline failure is non-blocking — message is still saved
+  // Trigger the AI pipeline (skipped if Leo is disabled for this client)
+  if (profile.leo_enabled !== false) {
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://lyoclientcomm.vercel.app';
+      await fetch(`${baseUrl}/api/messages/process`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conversation_id: convId, message_id: message.id }),
+      });
+    } catch (_) {
+      // AI pipeline failure is non-blocking — message is still saved
+    }
   }
 
   return NextResponse.json({ message, conversation_id: convId });

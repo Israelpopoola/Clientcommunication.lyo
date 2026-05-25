@@ -7,7 +7,8 @@ export type SourceType = 'preset_qa' | 'document' | 'llm_generated';
 
 export interface Profile {
   id: string; email: string; full_name: string | null; role: UserRole;
-  firm_id: string | null; avatar_url: string | null; created_at: string; updated_at: string;
+  firm_id: string | null; avatar_url: string | null; leo_enabled: boolean;
+  created_at: string; updated_at: string;
 }
 export interface Firm {
   id: string; name: string; slug: string; confidence_threshold: number;

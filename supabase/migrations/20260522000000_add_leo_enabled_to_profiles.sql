@@ -1,0 +1,1 @@
+ALTER TABLE profiles ADD COLUMN leo_enabled BOOLEAN NOT NULL DEFAULT true;
