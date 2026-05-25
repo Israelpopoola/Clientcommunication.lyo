@@ -235,7 +235,7 @@ export async function POST(req: NextRequest) {
 
   if (!conversation) {
     if (ghlConversationId || contactId) {
-      await sendGhlMessage({ conversationId: ghlConversationId || undefined, contactId: contactId || undefined, message: GHL_ESCALATION_REPLY })
+      await sendGhlMessage({ conversationId: ghlConversationId || undefined, contactId: contactId || undefined, type: ghlConversationType, message: GHL_ESCALATION_REPLY, subject: messageSubject || undefined })
         .catch(err => console.error('[ghl] send error reply failed:', err));
     }
     return NextResponse.json({ received: true });
@@ -303,6 +303,7 @@ export async function POST(req: NextRequest) {
       contactId: contactId || undefined,
       type: ghlConversationType,
       message: replyText,
+      subject: messageSubject || undefined,
     }).catch(err => console.error('[ghl] Send reply failed:', err));
   } else {
     console.warn('[ghl] No conversationId or contactId — reply not sent:', replyText.slice(0, 80));

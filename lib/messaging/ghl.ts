@@ -1,16 +1,27 @@
 export const GHL_API_BASE = 'https://services.leadconnectorhq.com';
 export const GHL_API_VERSION = '2021-07-28';
 
+function markdownToHtml(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .split(/\n\n+/)
+    .map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`)
+    .join('\n');
+}
+
 export async function sendGhlMessage({
   conversationId,
   contactId,
   type = 'SMS',
   message,
+  subject,
 }: {
   conversationId?: string;
   contactId?: string;
   type?: string;
   message: string;
+  subject?: string;
 }): Promise<void> {
   const apiKey = process.env.GHL_API_KEY;
   if (!apiKey) {
@@ -19,6 +30,7 @@ export async function sendGhlMessage({
   }
 
   const isEmail = type === 'Email';
+  const emailSubject = subject ? `Re: ${subject}` : 'Re: Your message';
   const res = await fetch(`${GHL_API_BASE}/conversations/messages`, {
     method: 'POST',
     headers: {
@@ -32,8 +44,8 @@ export async function sendGhlMessage({
       ...(contactId && { contactId }),
       message,
       ...(isEmail && {
-        subject: 'Re: Your message',
-        html: message,
+        subject: emailSubject,
+        html: markdownToHtml(message),
         emailReplyMode: 'reply',
       }),
     }),
