@@ -203,8 +203,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (!conversation) {
-    if (ghlConversationId) {
-      await sendGhlMessage({ conversationId: ghlConversationId, message: GHL_ESCALATION_REPLY })
+    if (ghlConversationId || contactId) {
+      await sendGhlMessage({ conversationId: ghlConversationId || undefined, contactId: contactId || undefined, message: GHL_ESCALATION_REPLY })
         .catch(err => console.error('[ghl] send error reply failed:', err));
     }
     return NextResponse.json({ received: true });
@@ -266,11 +266,14 @@ export async function POST(req: NextRequest) {
     console.error('[ghl] Pipeline error:', err);
   }
 
-  if (ghlConversationId) {
-    await sendGhlMessage({ conversationId: ghlConversationId, message: replyText })
-      .catch(err => console.error('[ghl] Send reply failed:', err));
+  if (ghlConversationId || contactId) {
+    await sendGhlMessage({
+      conversationId: ghlConversationId || undefined,
+      contactId: contactId || undefined,
+      message: replyText,
+    }).catch(err => console.error('[ghl] Send reply failed:', err));
   } else {
-    console.warn('[ghl] No conversationId — reply not sent. Reply would have been:', replyText.slice(0, 80));
+    console.warn('[ghl] No conversationId or contactId — reply not sent:', replyText.slice(0, 80));
   }
 
   return NextResponse.json({ received: true });

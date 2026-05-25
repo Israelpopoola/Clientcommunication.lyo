@@ -75,7 +75,7 @@ export async function searchByVector(
     query_embedding: embedding,
     match_threshold: matchThreshold,
     match_count: matchCount,
-    p_firm_id: firmId,
+    match_firm_id: firmId,
   });
 
   if (error) {

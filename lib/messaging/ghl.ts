@@ -3,9 +3,11 @@ export const GHL_API_VERSION = '2021-07-28';
 
 export async function sendGhlMessage({
   conversationId,
+  contactId,
   message,
 }: {
-  conversationId: string;
+  conversationId?: string;
+  contactId?: string;
   message: string;
 }): Promise<void> {
   const apiKey = process.env.GHL_API_KEY;
@@ -23,7 +25,8 @@ export async function sendGhlMessage({
     },
     body: JSON.stringify({
       type: 'SMS',
-      conversationId,
+      ...(conversationId && { conversationId }),
+      ...(contactId && { contactId }),
       message,
     }),
   });
