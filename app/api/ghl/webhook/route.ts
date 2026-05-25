@@ -34,21 +34,23 @@ async function fetchGhlContact(contactId: string): Promise<GhlContactDetails | n
   }
 }
 
-// ---- Fetch GHL conversation ID for a contact --------------------
+// ---- Fetch GHL conversation for a contact -----------------------
 
-async function fetchGhlConversationId(contactId: string, locationId: string): Promise<string> {
+async function fetchGhlConversation(contactId: string, locationId: string): Promise<{ id: string; type: string } | null> {
   const apiKey = process.env.GHL_API_KEY;
-  if (!apiKey || !contactId) return '';
+  if (!apiKey || !contactId) return null;
   try {
     const res = await fetch(
       `${GHL_API_BASE}/conversations/search?contactId=${contactId}&locationId=${locationId}`,
       { headers: { Authorization: `Bearer ${apiKey}`, Version: GHL_API_VERSION } }
     );
-    if (!res.ok) return '';
+    if (!res.ok) return null;
     const data = await res.json();
-    return data.conversations?.[0]?.id ?? '';
+    const conv = data.conversations?.[0];
+    if (!conv) return null;
+    return { id: conv.id, type: conv.type ?? 'SMS' };
   } catch {
-    return '';
+    return null;
   }
 }
 
@@ -173,9 +175,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Fetch GHL conversation ID if not provided (workflow payloads omit it)
+  // Fetch GHL conversation if not provided (workflow payloads omit it)
+  let ghlConversationType = 'SMS';
   if (!ghlConversationId && contactId) {
-    ghlConversationId = await fetchGhlConversationId(contactId, locationId);
+    const conv = await fetchGhlConversation(contactId, locationId);
+    if (conv) { ghlConversationId = conv.id; ghlConversationType = conv.type; }
   }
 
   // Find or create conversation
@@ -270,6 +274,7 @@ export async function POST(req: NextRequest) {
     await sendGhlMessage({
       conversationId: ghlConversationId || undefined,
       contactId: contactId || undefined,
+      type: ghlConversationType,
       message: replyText,
     }).catch(err => console.error('[ghl] Send reply failed:', err));
   } else {
