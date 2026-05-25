@@ -135,6 +135,10 @@ export async function POST(req: NextRequest) {
   const phoneNumber: string = parsed.phone ?? '';
   const email: string = parsed.email ?? '';
   let ghlConversationId: string = parsed.conversationId ?? '';
+  // messageType from native webhook tells us the channel directly
+  const inboundMessageType: string = parsed.messageType ?? parsed.type === 'InboundMessage' ? (parsed.messageType ?? '') : '';
+
+  console.log('[ghl] payload fields — type:', parsed.type, 'messageType:', parsed.messageType, 'phone:', phoneNumber, 'email:', email, 'convId:', ghlConversationId);
 
   if (!locationId || !messageBody) {
     console.log('[ghl] skipped — missing locationId or messageBody');
@@ -188,11 +192,21 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Fetch GHL conversation if not provided (workflow payloads omit it)
-  let ghlConversationType = 'SMS';
+  // Determine reply channel — native webhook has messageType, workflow payloads don't
+  let ghlConversationType: string;
+  if (inboundMessageType) {
+    // Native webhook tells us directly
+    ghlConversationType = inboundMessageType;
+  } else if (phoneNumber) {
+    ghlConversationType = 'SMS';
+  } else {
+    ghlConversationType = 'Email';
+  }
+
+  // Fetch GHL conversation ID if not provided (workflow payloads omit it)
   if (!ghlConversationId && contactId) {
     const conv = await fetchGhlConversation(contactId, locationId);
-    if (conv) { ghlConversationId = conv.id; ghlConversationType = conv.type; }
+    if (conv) { ghlConversationId = conv.id; }
   }
 
   // Find or create conversation
