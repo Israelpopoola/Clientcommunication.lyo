@@ -1,0 +1,2 @@
+ALTER TABLE firms
+  ADD COLUMN IF NOT EXISTS ghl_location_id TEXT UNIQUE;

@@ -149,7 +149,7 @@ export default function SignupForm() {
 
       const me = await apiFetch('/api/auth/me');
       storeUser(me.data.user);
-      router.replace('/dashboard');
+      router.replace('/pay');
     } catch (err: any) {
       setError(err.message || 'Something went wrong');
     } finally {
