@@ -7,7 +7,7 @@ function getStripeClient(): Stripe {
   if (_stripe) return _stripe;
   if (!process.env.STRIPE_SECRET_KEY) throw new Error('Missing STRIPE_SECRET_KEY');
   _stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-    apiVersion: '2026-04-22.dahlia',
+    apiVersion: '2026-05-27.dahlia',
   });
   return _stripe;
 }
