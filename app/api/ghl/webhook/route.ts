@@ -54,7 +54,7 @@ async function createGhlProfile(
   phoneNumber: string,
   firmId: string,
   details: GhlContactDetails | null
-): Promise<{ id: string; firm_id: string; full_name: string | null; role: string; email: string } | null> {
+): Promise<{ id: string; firm_id: string; full_name: string | null; role: string; email: string; leo_enabled: boolean } | null> {
   const email =
     details?.email ?? `ghl_${phoneNumber.replace(/\D/g, '')}@noreply.placeholder`;
 
@@ -82,7 +82,7 @@ async function createGhlProfile(
       full_name: details?.full_name ?? null,
     })
     .eq('id', authData.user.id)
-    .select('id, firm_id, full_name, role, email')
+    .select('id, firm_id, full_name, role, email, leo_enabled')
     .single();
 
   if (updateError || !profile) {
