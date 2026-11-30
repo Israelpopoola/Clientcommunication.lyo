@@ -1,6 +1,6 @@
 # Lyō CC — AI client communications for financial advisory firms
 
-[![CI](https://github.com/israelpopoola/clientcommunications/actions/workflows/ci.yml/badge.svg)](https://github.com/israelpopoola/clientcommunications/actions/workflows/ci.yml)
+[![CI](https://github.com/Israelpopoola/Clientcommunication.lyo/actions/workflows/ci.yml/badge.svg)](https://github.com/Israelpopoola/Clientcommunication.lyo/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
 
 A multi-tenant SaaS that lets tax and accounting firms hand routine client questions to an AI assistant (**Leo**) without giving up control. Leo answers from the firm's own knowledge base and IRS publications, cites its sources, scores its own confidence, and escalates anything risky or uncertain to a human.
@@ -121,8 +121,8 @@ scripts/
 **Requirements:** Node 20+, a Supabase project, and an OpenAI API key (used for embeddings even when Claude generates the replies).
 
 ```bash
-git clone https://github.com/israelpopoola/clientcommunications.git
-cd clientcommunications
+git clone https://github.com/Israelpopoola/Clientcommunication.lyo.git
+cd Clientcommunication.lyo
 npm install
 npm run setup                   # creates .env.local and generates all internal secrets
 ```
