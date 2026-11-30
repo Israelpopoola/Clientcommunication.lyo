@@ -24,6 +24,28 @@ Clients reach Leo through a web portal, **WhatsApp/SMS** (Sent.dm), or the firm'
 
 ---
 
+## Screenshots
+
+<sub>Shown with fictional demo data (`node scripts/screenshots.mjs`): no real firm or client data.</sub>
+
+**Human-in-the-loop review.** Leo's reply mentioned an audit, so it was held. It shows a 58% confidence score and the keyword flag. Staff can approve, edit or reject it.
+
+![Conversation review with a flagged, low-confidence AI reply awaiting approval](docs/screenshots/conversation-review.png)
+
+**Client portal.** Answers grounded in the firm's knowledge base, each ending with a source line.
+
+![Client portal chat with cited IRS publication](docs/screenshots/client-portal.png)
+
+| Firm overview | Automation metrics |
+|---|---|
+| ![Firm dashboard overview](docs/screenshots/dashboard-overview.png) | ![Metrics page](docs/screenshots/metrics.png) |
+
+**Knowledge base.** Curated Q&A, firm documents and IRS publications that Leo retrieves from.
+
+![Knowledge base](docs/screenshots/knowledge-base.png)
+
+---
+
 ## How a message is handled
 
 ```
@@ -88,6 +110,7 @@ supabase/
   tests/               Migration + security regression tests
 scripts/
   test-db.sh           Runs migrations + security tests against an empty Postgres
+  screenshots.mjs      Regenerates docs/screenshots with mocked demo data
   ingest-irs-publication.ts
 ```
 
