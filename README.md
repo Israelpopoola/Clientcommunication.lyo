@@ -127,7 +127,7 @@ npm install
 npm run setup                   # creates .env.local and generates all internal secrets
 ```
 
-Then paste in your **Supabase URL, anon key, service-role key** and **OpenAI key**. That's all the app needs to run. Everything else in `.env.local` is optional and only matters if you turn on that integration.
+Then paste in your **Supabase URL, anon key, service-role key** (Supabase dashboard → **Project Settings → API**) and **OpenAI key**. That's all the app needs to run. Everything else in `.env.local` is optional and only matters if you turn on that integration.
 
 **Database:** apply `supabase/migrations/*.sql` in filename order, either with `supabase db push` or by pasting each file into the Supabase SQL editor. The final migration enables `pgvector` and creates the private storage buckets.
 
@@ -135,7 +135,7 @@ Then paste in your **Supabase URL, anon key, service-role key** and **OpenAI key
 npm run dev                      # http://localhost:3000
 ```
 
-Sign up at `/signup` to create a firm and its first staff account. Firm staff invite clients from **Dashboard → Clients**.
+Sign up at `/signup` to create a firm and its first staff account. Firm staff invite clients from **Dashboard → Clients**. Client invites are sent by email, so set `RESEND_API_KEY` if you want to try the client portal.
 
 ### Checks
 
