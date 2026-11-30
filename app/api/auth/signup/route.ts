@@ -79,6 +79,9 @@ export async function POST(request: NextRequest) {
       confidence_threshold: threshold,
       approval_mode: approval,
       greeting_message: greetingMessage?.trim() || null,
+      // Billing is optional: with no Stripe key configured (e.g. a self-hosted
+      // or local install) firms start active instead of being sent to /pay.
+      ...(!process.env.STRIPE_SECRET_KEY && { subscription_status: 'active' }),
     })
     .select('id')
     .single();

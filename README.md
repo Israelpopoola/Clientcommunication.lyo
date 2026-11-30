@@ -124,8 +124,10 @@ scripts/
 git clone https://github.com/israelpopoola/clientcommunications.git
 cd clientcommunications
 npm install
-cp .env.example .env.local      # fill in the values; each one is documented inline
+npm run setup                   # creates .env.local and generates all internal secrets
 ```
+
+Then paste in your **Supabase URL, anon key, service-role key** and **OpenAI key**. That's all the app needs to run. Everything else in `.env.local` is optional and only matters if you turn on that integration.
 
 **Database:** apply `supabase/migrations/*.sql` in filename order, either with `supabase db push` or by pasting each file into the Supabase SQL editor. The final migration enables `pgvector` and creates the private storage buckets.
 
@@ -149,9 +151,12 @@ DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres npm run test:d
 
 ### Optional integrations
 
+The webhook secrets below are generated for you by `npm run setup`. Each deployment uses its own random value, and you paste it into the provider's webhook settings so your endpoints only accept genuine calls.
+
+
 | Integration | Env vars | Setup |
 |---|---|---|
-| Stripe billing | `STRIPE_*`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Point a webhook at `/api/stripe/webhook` |
+| Stripe billing | `STRIPE_*`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Point a webhook at `/api/stripe/webhook`. Without a Stripe key, billing is off and new firms start active. |
 | Email | `RESEND_API_KEY`, `EMAIL_FROM` | Verify your sending domain in Resend |
 | WhatsApp / SMS | `SENT_API_KEY`, `SENT_TEMPLATE_ID`, `SENT_WEBHOOK_SECRET` | Webhook URL `/api/whatsapp?token=<SENT_WEBHOOK_SECRET>` |
 | GoHighLevel | `GHL_API_KEY`, `GHL_WEBHOOK_SECRET` | Workflow webhooks to `/api/ghl/webhook` and `/api/ghl/leo-toggle` with header `x-webhook-secret`; set the firm's `ghl_location_id` |

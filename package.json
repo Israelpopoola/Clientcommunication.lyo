@@ -5,6 +5,7 @@
   "description": "AI client-communication platform for financial advisory firms: RAG over firm documents, confidence-gated auto-replies, human-in-the-loop approvals, multi-tenant Supabase RLS.",
   "license": "MIT",
   "scripts": {
+    "setup": "node scripts/setup-env.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
