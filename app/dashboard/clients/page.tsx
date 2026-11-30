@@ -34,6 +34,39 @@ function LeoToggle({ enabled, onChange }: { enabled: boolean; onChange: (v: bool
   );
 }
 
+function InviteLinkModal({ email, link, onClose }: { email: string; link: string; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); }
+    catch { /* clipboard blocked — the link is selectable below */ }
+  }
+  return (
+    <div
+      style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+      onClick={onClose}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        role="dialog" aria-labelledby="invite-link-title"
+        style={{ background: 'white', borderRadius: 12, padding: '28px 28px 22px', width: 440, maxWidth: 'calc(100vw - 32px)', boxShadow: '0 8px 32px rgba(0,0,0,0.18)' }}
+      >
+        <p id="invite-link-title" style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', marginBottom: 8 }}>Client created</p>
+        <p style={{ fontSize: 13, color: 'var(--text-secondary, #555)', marginBottom: 16, lineHeight: 1.5 }}>
+          Email isn&apos;t set up on this install, so no invite was sent. Give this one-time link to {email}. It lets them set a password and open their portal.
+        </p>
+        <input
+          readOnly value={link} onFocus={e => e.currentTarget.select()}
+          style={{ width: '100%', fontSize: 12, padding: '9px 10px', border: '1px solid var(--border)', borderRadius: 6, marginBottom: 18, fontFamily: 'monospace' }}
+        />
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+          <button onClick={onClose} className="btn-ghost" style={{ fontSize: 12, padding: '8px 16px' }}>Done</button>
+          <button onClick={copy} className="btn-primary" style={{ fontSize: 12, padding: '8px 16px' }}>{copied ? 'Copied' : 'Copy link'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ConfirmModal({
   message, onConfirm, onCancel,
 }: { message: string; onConfirm: () => void; onCancel: () => void }) {
@@ -75,6 +108,7 @@ export default function ClientsPage() {
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [drawerError, setDrawerError] = useState('');
+  const [inviteLink, setInviteLink] = useState<{ email: string; link: string } | null>(null);
 
   // Toast state
   const [toast, setToast] = useState('');
@@ -117,7 +151,8 @@ export default function ClientsPage() {
       if (!res.ok || !data.success) { setDrawerError(data.error || 'Something went wrong'); return; }
       setClients(prev => [{ ...data.data, leo_enabled: true }, ...prev]);
       closeDrawer();
-      showToast(`Invite sent to ${email}`);
+      if (data.inviteLink) setInviteLink({ email, link: data.inviteLink });
+      else showToast(`Invite sent to ${email}`);
     } catch {
       setDrawerError('Network error — please try again');
     } finally {
@@ -240,6 +275,7 @@ export default function ClientsPage() {
   return (
     <>
       {/* Confirm modal */}
+      {inviteLink && <InviteLinkModal email={inviteLink.email} link={inviteLink.link} onClose={() => setInviteLink(null)} />}
       {confirm && <ConfirmModal message={confirm.message} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(null)} />}
 
       {/* Toast */}

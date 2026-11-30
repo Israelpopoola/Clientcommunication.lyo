@@ -3,6 +3,8 @@
 [![CI](https://github.com/Israelpopoola/Clientcommunication.lyo/actions/workflows/ci.yml/badge.svg)](https://github.com/Israelpopoola/Clientcommunication.lyo/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FIsraelpopoola%2FClientcommunication.lyo&project-name=lyo-client-comms&repository-name=lyo-client-comms&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,OPENAI_API_KEY&envDescription=Supabase%20keys%20are%20in%20your%20Supabase%20dashboard%20under%20Project%20Settings%20%3E%20API.%20Run%20the%20SQL%20files%20in%20supabase%2Fmigrations%20first.&envLink=https%3A%2F%2Fgithub.com%2FIsraelpopoola%2FClientcommunication.lyo%23deploy-your-own-copy)
+
 A multi-tenant SaaS that lets tax and accounting firms hand routine client questions to an AI assistant (**Leo**) without giving up control. Leo answers from the firm's own knowledge base and IRS publications, cites its sources, scores its own confidence, and escalates anything risky or uncertain to a human.
 
 Clients reach Leo through a web portal, **WhatsApp/SMS** (Sent.dm), or the firm's **GoHighLevel** CRM inbox. Firms pay through **Stripe** subscriptions.
@@ -135,7 +137,7 @@ Then paste in your **Supabase URL, anon key, service-role key** (Supabase dashbo
 npm run dev                      # http://localhost:3000
 ```
 
-Sign up at `/signup` to create a firm and its first staff account. Firm staff invite clients from **Dashboard → Clients**. Client invites are sent by email, so set `RESEND_API_KEY` if you want to try the client portal.
+Sign up at `/signup` to create a firm and its first staff account. Firm staff invite clients from **Dashboard → Clients**. Client invites are emailed when `RESEND_API_KEY` is set. Without it, the dashboard shows you the client's one-time invite link to open or pass on.
 
 ### Checks
 
@@ -162,9 +164,15 @@ The webhook secrets below are generated for you by `npm run setup`. Each deploym
 | GoHighLevel | `GHL_API_KEY`, `GHL_WEBHOOK_SECRET` | Workflow webhooks to `/api/ghl/webhook` and `/api/ghl/leo-toggle` with header `x-webhook-secret`; set the firm's `ghl_location_id` |
 | Rate limiting | `UPSTASH_REDIS_REST_*` | Optional; fails open if unset |
 
-### Deploying
+### Deploy your own copy
 
-The app deploys to Vercel as-is. `vercel.json` schedules `/api/cron/process-approvals` every minute, which releases held replies when their approval window expires. Per-minute crons need a Vercel Pro plan; on Hobby, change the schedule or call the endpoint from any scheduler with `Authorization: Bearer $CRON_SECRET`.
+1. Create a free [Supabase](https://supabase.com) project and run the files in `supabase/migrations/` in filename order (SQL editor or `supabase db push`).
+2. Click **Deploy with Vercel** at the top of this page. Vercel copies the repo to your GitHub and asks for four values: your Supabase URL, anon key and service-role key (Supabase → **Project Settings → API**) and an OpenAI key.
+3. Open your new site, go to `/signup`, and create a firm.
+
+Billing, email, WhatsApp and GoHighLevel stay off until you add their keys in Vercel → **Settings → Environment Variables**. Without email, adding a client shows you their one-time invite link to pass on yourself.
+
+**Approval-mode cron.** `vercel.json` runs `/api/cron/process-approvals` once a day, which works on every Vercel plan. It auto-sends replies whose approval window has expired. If you use approval mode, set the schedule to `* * * * *` on a Pro plan, or call the endpoint from any scheduler with `Authorization: Bearer $CRON_SECRET`.
 
 ---
 

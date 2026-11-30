@@ -138,15 +138,25 @@ export async function POST(req: NextRequest) {
   });
   const inviteLink = linkError ? undefined : linkData?.properties?.action_link;
 
-  // Send invite email (non-blocking — account already created)
-  try {
-    await sendPortalInvite({ email: normalizedEmail, name: fullName, inviteLink });
-  } catch (emailErr) {
-    console.error('[POST /api/clients] Email send failed:', emailErr);
+  // With email configured, the set-password link goes only to the client's inbox.
+  // Without it (local or self-hosted installs), there is no other way to deliver it,
+  // so the firm user who just created this brand-new account gets the link to pass on.
+  const emailConfigured = !!process.env.RESEND_API_KEY;
+
+  if (emailConfigured) {
+    try {
+      await sendPortalInvite({ email: normalizedEmail, name: fullName, inviteLink });
+    } catch (emailErr) {
+      console.error('[POST /api/clients] Email send failed:', emailErr);
+    }
   }
 
   return NextResponse.json(
-    { success: true, data: { ...profile, conversation_count: 0 } },
+    {
+      success: true,
+      data: { ...profile, conversation_count: 0 },
+      ...(!emailConfigured && inviteLink && { inviteLink }),
+    },
     { status: 201 }
   );
 }
