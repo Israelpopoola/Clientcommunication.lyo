@@ -1,22 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../../../lib/supabase/admin';
 import { processApprovalDeadline } from '../../../../lib/automation/decision';
-import { timingSafeEqual, createHash } from 'crypto';
-
-function constantTimeEqual(a: string, b: string): boolean {
-  try {
-    // Hash both to ensure equal length before comparison
-    const ha = createHash('sha256').update(a).digest();
-    const hb = createHash('sha256').update(b).digest();
-    return timingSafeEqual(ha, hb);
-  } catch {
-    return false;
-  }
-}
+import { constantTimeEqual } from '../../../../lib/utils/webhook-auth';
 
 export async function GET(request: NextRequest) {
-  // Only accept secret via header — never via query parameter (query params appear in logs)
-  const secret = request.headers.get('x-cron-secret');
+  // Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; `x-cron-secret` is kept
+  // for external schedulers. Never accepted via query param (query strings end up in logs).
+  const auth = request.headers.get('authorization') ?? '';
+  const secret = auth.startsWith('Bearer ') ? auth.slice(7) : request.headers.get('x-cron-secret');
   const expected = process.env.CRON_SECRET;
 
   if (!secret || !expected || !constantTimeEqual(secret, expected)) {

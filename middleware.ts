@@ -11,9 +11,10 @@ import { NextRequest, NextResponse } from 'next/server';
 // All /api/auth/* routes handle their own auth
 const PUBLIC_PATHS = [
   '/api/auth',
-  '/api/cron',
-  '/api/whatsapp',
-  '/api/stripe/webhook', // Stripe sends raw body — must be public
+  '/api/cron',           // verified by CRON_SECRET
+  '/api/whatsapp',       // verified by SENT_WEBHOOK_SECRET
+  '/api/stripe/webhook', // verified by Stripe signature
+  '/api/ghl',            // verified by GHL_WEBHOOK_SECRET
   '/_next',
   '/favicon.ico',
 ];

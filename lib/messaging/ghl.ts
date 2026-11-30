@@ -1,8 +1,11 @@
+import { escapeHtml } from '@/lib/utils/escape-html';
+
 export const GHL_API_BASE = 'https://services.leadconnectorhq.com';
 export const GHL_API_VERSION = '2021-07-28';
 
+// AI output is untrusted: escape first so only our own tags reach the email body.
 function markdownToHtml(text: string): string {
-  return text
+  return escapeHtml(text)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .split(/\n\n+/)

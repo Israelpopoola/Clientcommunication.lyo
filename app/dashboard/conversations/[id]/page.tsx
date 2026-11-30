@@ -110,7 +110,6 @@ export default function ConversationDetailPage() {
     const capturedEdit = editedContent;
     try {
       const payload = { action, edited_content: capturedEdit ?? null };
-      console.log('[handleAction] sending', payload);
       const res = await fetch(`/api/messages/${msgId}`, {
         method: 'PATCH',
         credentials: 'include',

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { rateLimitStrict } from '@/lib/rate-limit';
+import { requireWebhookSecret } from '@/lib/utils/webhook-auth';
 import { GHL_API_BASE, GHL_API_VERSION } from '@/lib/messaging/ghl';
 
 // Normalise all the formats GHL custom fields can send for a Yes/No field.
@@ -25,7 +25,7 @@ async function fetchGhlContactDetails(contactId: string): Promise<GhlContactDeta
   const apiKey = process.env.GHL_API_KEY;
   if (!apiKey || !contactId) return null;
   try {
-    const res = await fetch(`${GHL_API_BASE}/contacts/${contactId}`, {
+    const res = await fetch(`${GHL_API_BASE}/contacts/${encodeURIComponent(contactId)}`, {
       headers: { Authorization: `Bearer ${apiKey}`, Version: GHL_API_VERSION },
     });
     if (!res.ok) {
@@ -45,8 +45,9 @@ async function fetchGhlContactDetails(contactId: string): Promise<GhlContactDeta
 }
 
 export async function POST(req: NextRequest) {
-  const limited = await rateLimitStrict(req);
-  if (limited) return limited;
+  // GHL workflow webhooks: add header `x-webhook-secret: $GHL_WEBHOOK_SECRET`
+  const unauthorized = requireWebhookSecret(req, 'GHL_WEBHOOK_SECRET');
+  if (unauthorized) return unauthorized;
 
   let body: Record<string, unknown>;
   try { body = await req.json(); }
@@ -134,7 +135,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (!profileId) {
-    console.warn('[ghl/leo-toggle] Profile not found — phone:', phone, 'email:', email, 'firm:', firm.id);
+    console.warn('[ghl/leo-toggle] Profile not found for contact', contactId || '(no contactId)', 'in firm', firm.id);
     return NextResponse.json({ received: true });
   }
 

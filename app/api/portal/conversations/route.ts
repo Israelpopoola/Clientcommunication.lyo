@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { rateLimitStandard } from '@/lib/rate-limit';
+import { APP_URL } from '@/lib/config';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -171,7 +172,7 @@ export async function POST(req: NextRequest) {
   // Trigger the AI pipeline (skipped if Leo is disabled for this client)
   if (profile.leo_enabled !== false) {
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://lyoclientcomm.vercel.app';
+      const baseUrl = APP_URL;
       await fetch(`${baseUrl}/api/messages/process`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

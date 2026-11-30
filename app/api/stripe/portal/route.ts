@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireFirmUser } from '@/lib/utils/auth';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import stripe from '@/lib/stripe';
+import { APP_URL } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'No billing account found' }, { status: 404 });
   }
 
-  const origin = req.headers.get('origin') || 'https://lyocc.com';
+  // Never trust the Origin header for redirects — it is client-controlled
+  const origin = APP_URL;
 
   const session = await stripe.billingPortal.sessions.create({
     customer: firm.stripe_customer_id,

@@ -73,8 +73,6 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     let updates: Record<string, any> = { approved_by: ctx.userId, approved_at: now };
     let convUpdates: Record<string, any> = {};
 
-    console.log('[messages PATCH] received', { messageId: params.id, action: body.action, edited_content: body.edited_content });
-
     if (body.action === 'approve') {
       updates.status = 'sent';
       const trimmed = body.edited_content?.trim();
@@ -94,7 +92,6 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       convUpdates.firm_handled_count = (conv.firm_handled_count ?? 0) + 1;
     }
 
-    console.log('[messages PATCH] applying updates', updates);
     const { data, error } = await supabaseAdmin.from('messages').update(updates).eq('id', params.id).select().single();
     if (error) throw error;
     if (Object.keys(convUpdates).length > 0) await supabaseAdmin.from('conversations').update(convUpdates).eq('id', (message as any).conversation_id);

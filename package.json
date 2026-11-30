@@ -2,6 +2,8 @@
   "name": "client-comm-platform",
   "version": "0.1.0",
   "private": true,
+  "description": "AI client-communication platform for financial advisory firms: RAG over firm documents, confidence-gated auto-replies, human-in-the-loop approvals, multi-tenant Supabase RLS.",
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -9,7 +11,8 @@
     "lint": "next lint",
     "type-check": "tsc --noEmit",
     "db:push": "supabase db push",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset",
+    "test:db": "scripts/test-db.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.82.0",
@@ -23,7 +26,6 @@
     "mammoth": "^1.7.0",
     "next": "^14.2.0",
     "pdf-parse": "^1.1.1",
-    "rate-limiter-flexible": "^10.0.0",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "resend": "^6.9.3",

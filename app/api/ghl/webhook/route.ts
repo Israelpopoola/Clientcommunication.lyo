@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { runAutomationPipeline } from '@/lib/automation/decision';
-import { rateLimitStrict } from '@/lib/rate-limit';
+import { requireWebhookSecret } from '@/lib/utils/webhook-auth';
 import { sendGhlMessage, GHL_API_BASE, GHL_API_VERSION } from '@/lib/messaging/ghl';
 
 const GHL_ESCALATION_REPLY =
@@ -18,7 +18,7 @@ async function fetchGhlContact(contactId: string): Promise<GhlContactDetails | n
   const apiKey = process.env.GHL_API_KEY;
   if (!apiKey || !contactId) return null;
   try {
-    const res = await fetch(`${GHL_API_BASE}/contacts/${contactId}`, {
+    const res = await fetch(`${GHL_API_BASE}/contacts/${encodeURIComponent(contactId)}`, {
       headers: { Authorization: `Bearer ${apiKey}`, Version: GHL_API_VERSION },
     });
     if (!res.ok) { console.warn(`[ghl] Contacts API ${res.status} for contact ${contactId}`); return null; }
@@ -41,14 +41,13 @@ async function fetchGhlConversation(contactId: string, locationId: string): Prom
   if (!apiKey || !contactId) return null;
   try {
     const res = await fetch(
-      `${GHL_API_BASE}/conversations/search?contactId=${contactId}&locationId=${locationId}&sort=lastMessageDate&sortDirection=desc`,
+      `${GHL_API_BASE}/conversations/search?contactId=${encodeURIComponent(contactId)}&locationId=${encodeURIComponent(locationId)}&sort=lastMessageDate&sortDirection=desc`,
       { headers: { Authorization: `Bearer ${apiKey}`, Version: GHL_API_VERSION } }
     );
     if (!res.ok) return null;
     const data = await res.json();
     const conv = data.conversations?.[0];
     if (!conv) return null;
-    console.log('[ghl] conversation type raw:', conv.type, conv.channel);
     // Map GHL conversation type to valid send message type
     const typeMap: Record<string, string> = {
       '1': 'SMS', 'SMS': 'SMS', 'TYPE_PHONE': 'SMS',
@@ -90,7 +89,7 @@ async function createGhlProfile(
         .select('id, firm_id, full_name, role, email, leo_enabled')
         .eq('email', email)
         .maybeSingle();
-      if (!existingProfile) { console.error('[ghl] email_exists but no profile found for:', email); return null; }
+      if (!existingProfile) { console.error('[ghl] email_exists but no profile found'); return null; }
       return existingProfile;
     } else {
       console.error('[ghl] createUser failed:', authError);
@@ -114,8 +113,9 @@ async function createGhlProfile(
 // ---- Main handler ------------------------------------------------
 
 export async function POST(req: NextRequest) {
-  const limited = await rateLimitStrict(req);
-  if (limited) return limited;
+  // GHL workflow webhooks: add header `x-webhook-secret: $GHL_WEBHOOK_SECRET`
+  const unauthorized = requireWebhookSecret(req, 'GHL_WEBHOOK_SECRET');
+  if (unauthorized) return unauthorized;
 
   let parsed: any;
   try { parsed = await req.json(); }
@@ -136,8 +136,6 @@ export async function POST(req: NextRequest) {
   const email: string = parsed.email ?? '';
   let ghlConversationId: string = parsed.conversationId ?? '';
   const messageSubject: string = parsed.messageSubject ?? parsed.message?.subject ?? '';
-
-  console.log('[ghl] payload fields — phone:', phoneNumber, 'email:', email, 'subject:', messageSubject, 'convId:', ghlConversationId);
 
   if (!locationId || !messageBody) {
     console.log('[ghl] skipped — missing locationId or messageBody');
@@ -186,7 +184,7 @@ export async function POST(req: NextRequest) {
     const details = contactId ? await fetchGhlContact(contactId) : { full_name: null, email: email || null };
     profile = await createGhlProfile(phoneNumber, firm.id, details);
     if (!profile) {
-      console.error('[ghl] Could not create profile for contact:', contactId || email);
+      console.error('[ghl] Could not create profile for contact:', contactId || '(no contactId)');
       return NextResponse.json({ received: true });
     }
   }
@@ -306,7 +304,7 @@ export async function POST(req: NextRequest) {
       subject: messageSubject || undefined,
     }).catch(err => console.error('[ghl] Send reply failed:', err));
   } else {
-    console.warn('[ghl] No conversationId or contactId — reply not sent:', replyText.slice(0, 80));
+    console.warn('[ghl] No conversationId or contactId — reply not sent');
   }
 
   return NextResponse.json({ received: true });

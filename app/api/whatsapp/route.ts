@@ -6,7 +6,8 @@
  *
  * Linking flow for new numbers:
  *   1. Any message from unknown number → ask for email
- *   2. They send email → generate 6-digit code → store in DB → email it to them
+ *   2. They send email → if it's a client, generate 6-digit code → store in DB → email it
+ *      (reply is identical either way to avoid account enumeration)
  *   3. They reply with the 6-digit code → verify → link phone → confirmed
  *   4. All future messages → run through Leo as normal
  *
@@ -22,7 +23,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { runAutomationPipeline } from '@/lib/automation/decision';
 import { sendPortalInvite } from '@/lib/email/send-portal-invite';
-import { rateLimitStrict } from '@/lib/rate-limit';
+import { sendVerificationCode } from '@/lib/email/send-verification-code';
+import { requireWebhookSecret } from '@/lib/utils/webhook-auth';
+import { randomInt } from 'crypto';
 import { getSentClient } from '@/lib/sent';
 
 // ---- Sent.dm reply helper --------------------------------
@@ -51,14 +54,17 @@ async function sentReply(to: string, message: string): Promise<void> {
 // ---- Generate 6-digit code --------------------------------
 
 function generateCode(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  // CSPRNG — Math.random() is predictable
+  return randomInt(100000, 1000000).toString();
 }
 
 // ---- Main handler ----------------------------------------
 
 export async function POST(req: NextRequest) {
-  const limit = await rateLimitStrict(req);
-  if (limit) return limit;
+  // Configure the Sent.dm webhook URL as /api/whatsapp?token=$SENT_WEBHOOK_SECRET
+  // (or send header `x-webhook-secret`).
+  const unauthorized = requireWebhookSecret(req, 'SENT_WEBHOOK_SECRET');
+  if (unauthorized) return unauthorized;
 
   let parsed: any;
   try { parsed = await req.json(); }
@@ -107,6 +113,14 @@ export async function POST(req: NextRequest) {
         .maybeSingle();
 
       if (!pending) {
+        // One guess per code: burn every outstanding code for this number so a
+        // 6-digit code can't be brute-forced. The user just requests a fresh one.
+        await supabaseAdmin
+          .from('whatsapp_verification_codes')
+          .update({ used: true })
+          .eq('phone_number', phoneNumber)
+          .eq('used', false);
+
         await sentReply(
           phoneNumber,
           'That code is incorrect or has expired. Send your email address again to get a new one.'
@@ -166,44 +180,31 @@ export async function POST(req: NextRequest) {
         .eq('role', 'client')
         .maybeSingle();
 
-      if (!profileByEmail) {
-        await sentReply(
-          phoneNumber,
-          `We couldn't find an account with that email. Please check the address and try again, or contact your advisor.`
-        );
-        return NextResponse.json({ received: true });
-      }
+      // Same reply whether or not the account exists, so this can't be used
+      // to discover which email addresses are clients.
+      if (profileByEmail) {
+        // Generate code — expires in 10 minutes
+        const code = generateCode();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
-      // Generate code — expires in 10 minutes
-      const code = generateCode();
-      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-
-      await supabaseAdmin.from('whatsapp_verification_codes').insert({
-        phone_number: phoneNumber,
-        email,
-        code,
-        expires_at: expiresAt,
-      });
-
-      // Attempt email — wrapped so a failure never crashes the webhook
-      try {
-        await supabaseAdmin.auth.admin.generateLink({
-          type: 'magiclink',
+        await supabaseAdmin.from('whatsapp_verification_codes').insert({
+          phone_number: phoneNumber,
           email,
-          options: {
-            data: { whatsapp_verification_code: code },
-            redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/portal`,
-          },
+          code,
+          expires_at: expiresAt,
         });
-      } catch (emailErr) {
-        console.error('[whatsapp] Email send failed:', emailErr);
-      }
 
-      console.log(`[whatsapp] Verification code for ${email}: ${code}`);
+        // Email the code — wrapped so a failure never crashes the webhook
+        try {
+          await sendVerificationCode({ email, code });
+        } catch (emailErr) {
+          console.error('[whatsapp] Verification email failed:', emailErr);
+        }
+      }
 
       await sentReply(
         phoneNumber,
-        `We've sent a 6-digit verification code to ${email}.\n\nReply here with the code to link your account. It expires in 10 minutes.`
+        `If ${email} matches a client account, we've sent it a 6-digit verification code.\n\nReply here with the code to link your account. It expires in 10 minutes.`
       );
       return NextResponse.json({ received: true });
     }

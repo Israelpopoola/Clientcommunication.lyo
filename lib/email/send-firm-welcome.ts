@@ -1,6 +1,6 @@
 import { Resend } from 'resend';
-
-const APP_URL = 'https://lyoclientcomm.vercel.app';
+import { APP_URL, EMAIL_FROM } from '@/lib/config';
+import { escapeHtml } from '@/lib/utils/escape-html';
 
 export async function sendFirmWelcome({
   email,
@@ -12,9 +12,11 @@ export async function sendFirmWelcome({
   firmName: string;
 }) {
   const resend = new Resend(process.env.RESEND_API_KEY);
+  const safeFirstName = escapeHtml(firstName);
+  const safeFirmName = escapeHtml(firmName);
 
   await resend.emails.send({
-    from: 'Lyo CC <onboarding@resend.dev>',
+    from: EMAIL_FROM,
     to: email,
     subject: `Welcome to Lyo CC — ${firmName} is ready`,
     html: `
@@ -35,7 +37,7 @@ export async function sendFirmWelcome({
           <tr>
             <td style="padding-top:28px;">
               <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111;letter-spacing:-0.02em;">
-                Welcome, ${firstName}. ${firmName} is live.
+                Welcome, ${safeFirstName}. ${safeFirmName} is live.
               </p>
               <p style="margin:0 0 24px;font-size:15px;color:#555;line-height:1.6;">
                 Your firm dashboard is ready. Invite clients, configure Leo, and start handling conversations — all from one place.
@@ -54,7 +56,7 @@ export async function sendFirmWelcome({
                   <td>
                     <p style="margin:0 0 6px;font-size:12px;color:#999;text-transform:uppercase;letter-spacing:0.05em;">Your login</p>
                     <p style="margin:0 0 4px;font-size:14px;color:#333;"><strong>Dashboard:</strong> ${APP_URL}/login</p>
-                    <p style="margin:0;font-size:14px;color:#333;"><strong>Email:</strong> ${email}</p>
+                    <p style="margin:0;font-size:14px;color:#333;"><strong>Email:</strong> ${escapeHtml(email)}</p>
                   </td>
                 </tr>
               </table>

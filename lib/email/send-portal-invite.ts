@@ -1,6 +1,8 @@
 import { Resend } from 'resend';
+import { APP_URL, EMAIL_FROM } from '@/lib/config';
+import { escapeHtml } from '@/lib/utils/escape-html';
 
-const PORTAL_URL = 'https://lyoclientcomm.vercel.app/portal';
+const PORTAL_URL = `${APP_URL}/portal`;
 
 export async function sendPortalInvite({
   email,
@@ -12,7 +14,7 @@ export async function sendPortalInvite({
   inviteLink?: string;
 }) {
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const firstName = name?.split(' ')[0] || 'there';
+  const firstName = escapeHtml(name?.split(' ')[0] || 'there');
 
   const ctaHref = inviteLink || PORTAL_URL;
   const ctaText = inviteLink ? 'Set your password &amp; open portal &rarr;' : 'Open client portal &rarr;';
@@ -24,7 +26,7 @@ export async function sendPortalInvite({
     : `Your password was set when your account was created. If you've forgotten it, use the login page to reset it.`;
 
   await resend.emails.send({
-    from: 'Lyō CC <onboarding@resend.dev>',
+    from: EMAIL_FROM,
     to: email,
     subject: 'Your client portal is ready',
     html: `
@@ -64,7 +66,7 @@ export async function sendPortalInvite({
                   <td>
                     <p style="margin:0 0 6px;font-size:12px;color:#999;text-transform:uppercase;letter-spacing:0.05em;">Your login details</p>
                     <p style="margin:0 0 4px;font-size:14px;color:#333;"><strong>Portal:</strong> ${PORTAL_URL}</p>
-                    <p style="margin:0;font-size:14px;color:#333;"><strong>Email:</strong> ${email}</p>
+                    <p style="margin:0;font-size:14px;color:#333;"><strong>Email:</strong> ${escapeHtml(email)}</p>
                   </td>
                 </tr>
               </table>

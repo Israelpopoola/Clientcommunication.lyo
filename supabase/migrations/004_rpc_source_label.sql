@@ -5,6 +5,11 @@
 -- All original filters preserved exactly.
 -- ============================================================
 
+ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS source_label TEXT;
+
+-- Return type changes, so the old signature must be dropped first.
+DROP FUNCTION IF EXISTS search_document_chunks(UUID, TEXT, INT);
+
 CREATE OR REPLACE FUNCTION search_document_chunks(
   p_firm_id UUID,
   p_query   TEXT,
