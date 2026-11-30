@@ -7,6 +7,8 @@
 
 A multi-tenant SaaS that lets tax and accounting firms hand routine client questions to an AI assistant (**Leo**) without giving up control. Leo answers from the firm's own knowledge base and IRS publications, cites its sources, scores its own confidence, and escalates anything risky or uncertain to a human.
 
+> Built by **[Lyō Solutions](https://lyo-solutions.vercel.app)**: intelligent tools, built for professionals. [About me and Lyō ↓](#about-lyō-solutions)
+
 Clients reach Leo through a web portal, **WhatsApp/SMS** (Sent.dm), or the firm's **GoHighLevel** CRM inbox. Firms pay through **Stripe** subscriptions.
 
 **Stack:** Next.js 14 (App Router) · TypeScript · Supabase (Postgres, Auth, Storage, RLS) · pgvector · OpenAI / Anthropic Claude · Stripe · Resend · Upstash Redis · Vercel
@@ -192,6 +194,26 @@ All endpoints return `{ "success": true, "data": … }` or `{ "success": false, 
 | Billing | `/api/stripe/*` | firm user (webhook: Stripe) |
 | Inbound channels | `POST /api/whatsapp` · `POST /api/ghl/webhook` · `POST /api/ghl/leo-toggle` | shared secret |
 | Jobs | `GET /api/cron/process-approvals` | `CRON_SECRET` |
+
+---
+
+## About Lyō Solutions
+
+I'm **Israel Popoola**, and I'm building **[Lyō Solutions](https://lyo-solutions.vercel.app)**.
+
+Lyō isn't tied to one industry. The idea is simple: find the places where professionals lose hours to repetitive work, and build intelligent tools that give that time back. Whether that's an accounting firm answering the same client questions every day, a small business juggling disconnected apps, or someone trying to find a trusted local professional.
+
+Lyō CC is one of three platforms so far:
+
+| | Platform | What it does |
+|---|---|---|
+| 01 | **Lyō CC** (this repo) | Leo, the AI assistant, answers client questions on WhatsApp and the web for tax and accounting firms |
+| 02 | **Index** | A marketplace connecting people with photographers, hairstylists, event planners and more |
+| 03 | **Business Automations** | Custom n8n workflows that eliminate repetitive work and connect a business's tools |
+
+This project is where I've gone deepest on **AI, fintech and security**: retrieval-augmented answers grounded in a firm's own documents, confidence scoring with human review, multi-tenant data isolation, and the security hardening described above.
+
+If you're working on something Lyō could help with, or you just want to talk about the build, reach out through [lyo-solutions.vercel.app](https://lyo-solutions.vercel.app) or open an issue here.
 
 ---
 
